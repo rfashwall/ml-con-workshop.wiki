@@ -34,7 +34,7 @@ Module 7: CI/CD Pipeline
 
 ---
 
-## Modules
+## Modules {#modules}
 
 ### Module 0: Environment Setup
 
