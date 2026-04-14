@@ -391,7 +391,8 @@ ImportError: cannot import name 'field_validator' from 'pydantic'
 
 ```bash
 # Step 1: Activate virtual environment
-source venv/bin/activate 
+source venv/bin/activate              # macOS / Linux / WSL
+# Windows PowerShell: venv\Scripts\Activate.ps1
 
 # Step 2: Reinstall dependencies
 pip install -r requirements.txt
@@ -606,15 +607,15 @@ In Module 3, you'll deploy this BentoML service to Kubernetes!
 
 | Previous | Home | Next |
 |:---------|:----:|-----:|
-| ← [Module 1: Model Training & Experiment Tracking](Module-1.md) | [🏠 Home](Home.md) | [Module 3: Kubernetes Deployment](Module-3.md) → |
+| ← [Module 1: Model Training & Experiment Tracking](Module-1) | [🏠 Home](Home) | [Module 3: Kubernetes Deployment](Module-3) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

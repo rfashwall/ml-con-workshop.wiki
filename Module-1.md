@@ -151,7 +151,7 @@ Learn experiment tracking and model lifecycle management with MLflow. This exerc
 
 **Part 2 (Advanced/Optional):**
 - Register multiple model versions
-- Transition models through stages using MLflow 2.9+ aliases
+- Transition models through stages using MLflow aliases
 - Load models by stage/alias
 - Implement automated model promotion logic
 
@@ -247,7 +247,7 @@ Learn experiment tracking and model lifecycle management with MLflow. This exerc
 
 #### Key Concepts
 
-**Model Lifecycle with Aliases (MLflow 2.9+):**
+**Model Lifecycle with Aliases (MLflow 3.x):**
 ```
 Register → Set Alias → Load by Alias → Promote
 ```
@@ -341,16 +341,24 @@ python -c "import transformers; print(transformers.__version__)"
 **Root Cause:** Transformer models are computationally expensive. CPU training is significantly slower than GPU.
 
 **Solutions:**
-```bash
-# Option 1: Reduce training samples
-python train_production.py --train_samples 500 --test_samples 100
 
-# Option 2: Reduce epochs
-python train_production.py --epochs 1
+The starter script has a single CLI flag, `--advanced`. To shrink the workload, edit the constants near the top of `starter/train_with_mlflow.py`:
 
-# Option 3: Use smaller model
-python train_production.py --model_name distilbert-base-uncased  # Already default
+```python
+# Tune these at the top of the script:
+NUM_EPOCHS = 1           # was 3
+TRAIN_SAMPLES = 500      # was 2000
+TEST_SAMPLES = 100       # was 500
+MODEL_NAME = "distilbert-base-uncased"  # already the default
 ```
+
+Then re-run:
+
+```bash
+python starter/train_with_mlflow.py
+```
+
+If this is still too slow, skip to Module 2 and use the pre-trained Hugging Face pipeline (no fine-tuning required).
 
 ---
 
@@ -491,7 +499,8 @@ mlflow runs describe --run-id <run-id>
 python -m venv venv
 
 # Activate virtual environment
-source venv/bin/activate  # macOS
+source venv/bin/activate              # macOS / Linux / WSL
+# Windows PowerShell: venv\Scripts\Activate.ps1
 
 # Install requirements
 pip install -r requirements.txt
@@ -534,15 +543,15 @@ Building on Module 1's trained model, Module 2 adds:
 
 | Previous | Home | Next |
 |:---------|:----:|-----:|
-| ← [Module 0: Environment Setup](Module-0.md) | [🏠 Home](Home.md) | [Module 2: Model Packaging & Serving](Module-2.md) → |
+| ← [Module 0: Environment Setup](Module-0) | [🏠 Home](Home) | [Module 2: Model Packaging & Serving](Module-2) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

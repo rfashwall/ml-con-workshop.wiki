@@ -138,7 +138,7 @@ kubectl port-forward svc/sentiment-api-service 8080:80
 # In another terminal, test prediction
 curl -X POST http://localhost:8080/predict \
      -H "Content-Type: application/json" \
-     -d '{"request": {"text": "Kubernetes is awesome!","request_id": null}}'
+     -d '{"text": "Kubernetes is awesome!"}'
 
 # Expected response:
 # {"sentiment": "POSITIVE", "score": 0.9998}
@@ -541,15 +541,15 @@ In Module 4, you'll build a high-performance API gateway in Go to sit in front o
 
 | Previous | Home | Next |
 |:---------|:----:|-----:|
-| ← [Module 2: Model Packaging & Serving](Module-2.md) | [🏠 Home](Home.md) | [Module 4: API Gateway & Polyglot Architecture](Module-4.md) → |
+| ← [Module 2: Model Packaging & Serving](Module-2) | [🏠 Home](Home) | [Module 4: API Gateway & Polyglot Architecture](Module-4) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

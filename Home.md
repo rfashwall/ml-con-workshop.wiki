@@ -6,6 +6,15 @@ Welcome to the **MLOps Workshop**! This wiki provides step-by-step walkthroughs 
 
 This **6-hour hands-on workshop** teaches you to build production-ready ML systems from scratch. You'll progress through 8 modules covering the complete MLOps lifecycle: from model training to production deployment with monitoring and CI/CD.
 
+### Platform Support
+
+| Platform | How to run |
+|---|---|
+| macOS (Intel & Apple Silicon) | Local — **[Module 0 → Option A](Module-0#option-a-macos-local-setup)** |
+| Linux (Ubuntu 20.04+) | Local — follow Option A, `apt` instead of `brew` |
+| Windows 10/11 | Local via WSL 2 — **[Module 0 → Option C](Module-0#option-c-windows-wsl-2)** |
+| Any (browser, zero install) | **[Module 0 → Option B: Codespaces](Module-0#option-b-github-codespaces)** |
+
 ---
 
 ## Workshop Structure
@@ -47,7 +56,7 @@ Set up your development environment with Python, Go, Docker, Kubernetes, and all
 - kubectl and kind for local Kubernetes
 - MLflow tracking server and BentoML
 
-→ **[Start Module 0: Setup Guide](Module-0.md)**
+→ **[Start Module 0: Setup Guide](Module-0)**
 
 ---
 
@@ -66,7 +75,7 @@ Train a sentiment analysis model with Hugging Face transformers and track experi
 1. **Exercise 1:** Basic Training with MLflow
 2. **Exercise 2:** Model Registry Workflow
 
-→ **[Start Module 1: MLflow & Experiment Tracking](Module-1.md)**
+→ **[Start Module 1: MLflow & Experiment Tracking](Module-1)**
 
 ---
 
@@ -86,7 +95,7 @@ Package your trained model as a production-ready REST API using BentoML 1.4+.
 1. **Exercise 1:** Basic BentoML Service
 2. **Exercise 2:** Production Features
 
-→ **[Start Module 2: BentoML & Model Serving](Module-2.md)**
+→ **[Start Module 2: BentoML & Model Serving](Module-2)**
 
 ---
 
@@ -107,7 +116,7 @@ Deploy your containerized ML service to Kubernetes with production-grade configu
 2. **Exercise 2:** Production Configuration
 3. **Exercise 3:** Auto-scaling & HA
 
-→ **[Start Module 3: Kubernetes Deployment](Module-3.md)**
+→ **[Start Module 3: Kubernetes Deployment](Module-3)**
 
 ---
 
@@ -127,7 +136,7 @@ Build a high-performance API gateway in Go to front your ML services.
 1. **Exercise 1:** Basic Reverse Proxy
 2. **Exercise 2:** Production Middleware
 
-→ **[Start Module 4: Go API Gateway](Module-4.md)**
+→ **[Start Module 4: Go API Gateway](Module-4)**
 
 ---
 
@@ -148,7 +157,7 @@ Orchestrate end-to-end ML workflows with Kubeflow Pipelines.
 2. **Exercise 2:** Training & Evaluation Components
 3. **Exercise 3:** Pipeline Orchestration
 
-→ **[Start Module 5: Kubeflow Pipelines](Module-5.md)**
+→ **[Start Module 5: Kubeflow Pipelines](Module-5)**
 
 ---
 
@@ -168,7 +177,7 @@ Set up production monitoring with Prometheus and Grafana.
 1. **Exercise 2:** Alerting Rules
 2. **Exercise 3:** Grafana Dashboard
 
-→ **[Start Module 6: Prometheus & Grafana](Module-6.md)**
+→ **[Start Module 6: Prometheus & Grafana](Module-6)**
 
 ---
 
@@ -191,7 +200,7 @@ Automate your ML deployment pipeline with GitHub Actions.
 3. **Step 3:** Build, Test & Deploy
 4. **Step 4:** Production-Ready Pipeline
 
-→ **[Start Module 7: GitHub Actions CI/CD](Module-7.md)**
+→ **[Start Module 7: GitHub Actions CI/CD](Module-7)**
 
 ---
 
@@ -231,7 +240,7 @@ By the end of this workshop, you will be able to:
 ## Additional Resources
 
 ### Workshop Guides
-- **[Setup Guide](Module-0.md)** - Detailed environment setup instructions
+- **[Setup Guide](Module-0)** - Detailed environment setup instructions
 
 ### External Documentation
 - [MLflow Documentation](https://mlflow.org/docs/latest/index.html)
@@ -259,7 +268,7 @@ Ready to begin? Follow these steps:
 ### 1. Setup Your Environment
 Start with Module 0 to install all required tools:
 
-→ **[Module 0: Setup Guide](Module-0.md)**
+→ **[Module 0: Setup Guide](Module-0)**
 
 ### 2. Follow Modules in Order
 
@@ -279,20 +288,58 @@ Each module has hands-on exercises with TODOs. Fill in the blanks.
 
 ## What You'll Build
 
-By the end of this workshop, you'll have a **complete, production-ready MLOps platform**:
+By the end of this workshop, you'll have a **complete, production-ready MLOps platform**. The diagram below shows how the pieces you build in each module fit together:
 
+```mermaid
+flowchart TB
+    subgraph DEV["Developer workflow"]
+        GH[GitHub repo]
+        CI[GitHub Actions<br/>Module 7]
+        GH -->|push| CI
+    end
+
+    subgraph TRAIN["Training plane — Modules 1 & 5"]
+        HF[Hugging Face Hub]
+        KFP[Kubeflow Pipelines<br/>Module 5]
+        MLF[(MLflow<br/>tracking + registry<br/>Module 1)]
+        HF --> KFP
+        KFP -->|log runs & register models| MLF
+    end
+
+    subgraph SERVE["Serving plane — Modules 2, 3, 4"]
+        U((User / client))
+        GW[Go API gateway<br/>Module 4]
+        ML[BentoML sentiment API<br/>Module 2]
+        K8S[(Kubernetes / kind<br/>Module 3)]
+        U -->|HTTP| GW -->|reverse proxy| ML
+        ML -.runs on.-> K8S
+        GW -.runs on.-> K8S
+    end
+
+    subgraph OBS["Observability — Module 6"]
+        PROM[Prometheus]
+        GRAF[Grafana dashboards]
+        PROM --> GRAF
+    end
+
+    MLF -->|load model| ML
+    CI -->|build & push images| REG[(ghcr.io)]
+    REG -->|pull| K8S
+    ML -->|/metrics| PROM
+    GW -->|/metrics| PROM
+```
 
 **Components:**
-- **Model Training:** MLflow tracking + model registry
-- **Model Serving:** BentoML API + Docker containers
-- **Orchestration:** Kubernetes with auto-scaling
-- **API Gateway:** Go reverse proxy + middleware
-- **ML Pipelines:** Kubeflow for workflow automation
-- **Monitoring:** Prometheus metrics + Grafana dashboards
-- **CI/CD:** GitHub Actions for automated deployments
+- **Model Training:** MLflow tracking + model registry (Module 1)
+- **Model Serving:** BentoML API + Docker containers (Module 2)
+- **Orchestration:** Kubernetes with auto-scaling (Module 3)
+- **API Gateway:** Go reverse proxy + middleware (Module 4)
+- **ML Pipelines:** Kubeflow for workflow automation (Module 5)
+- **Monitoring:** Prometheus metrics + Grafana dashboards (Module 6)
+- **CI/CD:** GitHub Actions for automated deployments (Module 7)
 
 ---
 
 ## Let's Get Started!
 
-→ **[Begin with Module 0: Setup Guide](Module-0.md)**
+→ **[Begin with Module 0: Setup Guide](Module-0)**

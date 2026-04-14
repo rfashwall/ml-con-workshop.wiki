@@ -107,7 +107,7 @@ curl http://localhost:30080/health
 # Test sentiment analysis
 curl -X POST http://localhost:30080/predict \
   -H "Content-Type: application/json" \
-  -d '{"request": {"text": "This workshop is amazing!"}}'
+  -d '{"text": "This workshop is amazing!"}'
 ```
 
 Expected response:
@@ -208,15 +208,15 @@ This foundation prepares you for more advanced CI/CD patterns used in production
 
 | Previous | Home | Completion |
 |:---------|:----:|-----:|
-| ← [Module 6: Monitoring & Observability](Module-6.md) | [🏠 Home](Home.md) | [🎉 Workshop Complete!](#workshop-completion-summary) |
+| ← [Module 6: Monitoring & Observability](Module-6) | [🏠 Home](Home) | [🎉 Workshop Complete!](#workshop-completion-summary) |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

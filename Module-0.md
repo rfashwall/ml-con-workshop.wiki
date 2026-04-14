@@ -2,11 +2,29 @@
 
 ## Overview
 
-This workshop supports two setup options:
-- **Option A: macOS Local Setup** - For macOS users who want to run locally
-- **Option B: GitHub Codespaces** - Cloud-based, works on any platform
+This workshop supports three setup options:
+- **Option A: macOS Local Setup** — For macOS users who want to run locally
+- **Option B: GitHub Codespaces** — Cloud-based, works on any platform (recommended if you don't want to install anything locally)
+- **Option C: Windows (WSL 2)** — For Windows users who want to run locally
 
 Choose the option that works best for you.
+
+### Platform Support
+
+| Platform | Status | Notes |
+|---|---|---|
+| macOS (Intel & Apple Silicon) | Supported | Follow Option A |
+| Linux (Ubuntu 20.04+) | Supported | Follow Option A, substitute `apt` for `brew` |
+| Windows 10/11 | Supported via WSL 2 | Follow Option C. `cmd.exe` / PowerShell alone is not enough — workshop scripts are bash. |
+| Any (browser) | Supported | Follow Option B (Codespaces) |
+
+### A note on `python` vs `python3`
+
+- **macOS / Linux / WSL:** use `python3` and `pip3` (system `python` may be Python 2 or missing).
+- **Windows (native):** use `python` and `pip` — `python3` is usually not installed.
+- Once your virtual environment is activated, both `python` and `pip` inside the venv point at the right interpreter on all platforms.
+
+Throughout this wiki we use `python3` in shell snippets. Windows users running natively can drop the `3`.
 
 ---
 
@@ -148,8 +166,17 @@ Virtual environments isolate workshop dependencies from your system Python.
 
 **Create and activate virtual environment:**
 ```bash
+# macOS / Linux / WSL
 python3 -m venv venv
 source venv/bin/activate
+
+# Windows (PowerShell) — run these from the repo root instead
+python -m venv venv
+venv\Scripts\Activate.ps1
+
+# Windows (cmd.exe)
+python -m venv venv
+venv\Scripts\activate.bat
 ```
 
 **Verify activation:**
@@ -168,7 +195,7 @@ pip install -r requirements.txt
 ```
 
 **What gets installed:**
-- **MLflow 2.9+**: Experiment tracking and model registry
+- **MLflow 3.x**: Experiment tracking and model registry
 - **BentoML 1.4+**: Model packaging and serving
 - **Transformers 4.35+**: Hugging Face transformers
 - **PyTorch 2.1+**: Deep learning framework
@@ -188,8 +215,8 @@ pip list | grep -E "mlflow|bentoml|transformers"
 Expected output:
 ```
 bentoml           1.4.x
-mlflow            2.9.x
-transformers      4.35.x
+mlflow            3.x
+transformers      4.35.x (or newer)
 ```
 
 ---
@@ -219,7 +246,7 @@ Set kubectl context to "kind-mlops-workshop"
 # Check cluster info
 kubectl cluster-info --context kind-mlops-workshop
 
-# List nodes (should show 1 node)
+# List nodes (should show 2 nodes: control-plane + worker)
 kubectl get nodes
 
 # Check all system pods are running
@@ -230,6 +257,7 @@ kubectl get pods -n kube-system
 ```
 NAME                            STATUS   ROLES           AGE   VERSION
 mlops-workshop-control-plane    Ready    control-plane   2m    v1.34.0
+mlops-workshop-worker           Ready    <none>          2m    v1.34.0
 ```
 
 **Untain Node**
@@ -240,7 +268,15 @@ kubectl taint nodes mlops-workshop-control-plane node-role.kubernetes.io/control
 
 ### Step 10: Verify Setup
 
-Test that MLflow is working correctly:
+Run the bundled verification script to confirm every tool is installed and the cluster is reachable:
+
+```bash
+bash modules/module-0/verify-setup.sh
+```
+
+Expected: `Summary: N passed, 0 failed`. If anything fails, scroll up to the `[MISS]` lines and re-do that step.
+
+Then test MLflow:
 
 ```bash
 mlflow ui
@@ -346,8 +382,133 @@ pip install --upgrade certifi
 - [ ] Virtual environment created and activated
 - [ ] All Python packages installed (mlflow, bentoml, transformers, torch)
 - [ ] kind cluster "mlops-workshop" created
-- [ ] `kubectl get nodes` shows 1 node in Ready status
+- [ ] `kubectl get nodes` shows 2 nodes in Ready status
 - [ ] MLflow UI starts at http://localhost:5000
+
+---
+
+## Option C: Windows (WSL 2)
+
+Windows users should run the workshop inside **WSL 2** (Windows Subsystem for Linux). The workshop's scripts are bash, and running them directly in `cmd.exe` or PowerShell will not work. WSL 2 gives you a real Ubuntu environment while keeping Docker Desktop, VS Code, and your browser on Windows.
+
+> **Prefer not to install anything?** Use **[Option B: GitHub Codespaces](#option-b-github-codespaces)** instead — it works on any Windows machine with just a browser.
+
+### Step 1: Install WSL 2 with Ubuntu
+
+Open **PowerShell as Administrator** and run:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Reboot when prompted. On first launch of the Ubuntu app, create a UNIX username and password.
+
+Verify:
+
+```powershell
+wsl --status
+wsl -l -v
+```
+
+You should see Ubuntu running on **VERSION 2**. If it says VERSION 1, upgrade: `wsl --set-version Ubuntu 2`.
+
+### Step 2: Install Docker Desktop (with WSL 2 backend)
+
+1. Download Docker Desktop: https://www.docker.com/products/docker-desktop/
+2. During install, ensure **"Use the WSL 2 based engine"** is checked.
+3. After install, open **Settings → Resources → WSL Integration** and enable integration for your Ubuntu distro.
+4. Allocate at least **8 GB memory** and **20 GB disk** (Settings → Resources).
+5. Verify from inside WSL Ubuntu:
+   ```bash
+   docker --version
+   docker run hello-world
+   ```
+
+### Step 3: Do everything else inside the Ubuntu (WSL) shell
+
+From here on, **open the Ubuntu terminal** (Start menu → "Ubuntu") and follow the **Option A (macOS) steps 2–10**, substituting Ubuntu package commands for Homebrew:
+
+| Tool | Command (in WSL Ubuntu) |
+|---|---|
+| Python 3.11 | `sudo apt update && sudo apt install -y python3.11 python3.11-venv python3-pip` |
+| Go 1.21+ | `sudo apt install -y golang-go` (or download from https://go.dev/dl/ for newer versions) |
+| kubectl | `curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl` |
+| kind | `curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 && chmod +x ./kind && sudo mv ./kind /usr/local/bin/` |
+| git | `sudo apt install -y git` |
+
+### Step 4: Clone the repo inside WSL (important)
+
+Clone into your **Linux home directory**, not `/mnt/c/...`:
+
+```bash
+cd ~
+git clone https://github.com/rfashwall/ml-con-workshop.git
+cd ml-con-workshop
+```
+
+> **Why not `/mnt/c/`?** File operations on the Windows filesystem from WSL are ~10× slower. Cloning inside `~` keeps everything on the Linux filesystem.
+
+### Step 5: Virtual environment & dependencies
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Step 6: Create the kind cluster
+
+```bash
+kind create cluster --config modules/module-0/kind.yaml
+kubectl get nodes
+```
+
+### Step 7: VS Code integration (recommended)
+
+Install [VS Code](https://code.visualstudio.com/) on Windows and the **Remote - WSL** extension. Then, from the Ubuntu terminal inside your repo:
+
+```bash
+code .
+```
+
+VS Code opens on Windows but runs Python/Go/extensions inside WSL. Terminal, debugger, and port forwarding all work.
+
+### Windows-Specific Troubleshooting
+
+**`docker: command not found` inside WSL**
+- Open Docker Desktop → Settings → Resources → WSL Integration → enable for your Ubuntu distro → Apply & Restart.
+
+**`bad interpreter: /bin/bash^M` when running a `.sh` script**
+- Git converted LF to CRLF. Fix: `sed -i 's/\r$//' path/to/script.sh` and run `git config --global core.autocrlf input` before cloning next time.
+
+**`localhost` doesn't work from Windows browser**
+- Docker Desktop bridges WSL localhost → Windows localhost automatically. If it's flaky, restart Docker Desktop.
+- Inside a container trying to reach the host, use `host.docker.internal`, not `localhost`.
+
+**WSL using too much RAM**
+- Create `C:\Users\<you>\.wslconfig`:
+  ```ini
+  [wsl2]
+  memory=8GB
+  processors=4
+  ```
+  Then `wsl --shutdown` in PowerShell.
+
+**Clock skew inside WSL after sleep**
+- `sudo hwclock -s` resyncs the clock. Needed occasionally if Docker/kubectl complain about certificate times.
+
+### Windows Setup Complete!
+
+**Verification checklist:**
+- [ ] WSL 2 with Ubuntu installed
+- [ ] Docker Desktop running, WSL integration enabled
+- [ ] Python 3.11+, Go 1.21+, kubectl, kind all available inside Ubuntu shell
+- [ ] Repo cloned under `~/` (not `/mnt/c/`)
+- [ ] Virtual environment created and activated
+- [ ] kind cluster "mlops-workshop" created
+- [ ] `kubectl get nodes` shows nodes Ready
+- [ ] MLflow UI reachable at http://localhost:5000 from Windows browser
 
 ---
 
@@ -822,7 +983,7 @@ pip list | grep -E "mlflow|bentoml|transformers|torch"
 ```bash
 kubectl get nodes
 
-# Expected: 2 node in Ready status
+# Expected: 2 nodes in Ready status
 ```
 
 ### Codespaces Users
@@ -862,7 +1023,8 @@ pip list | grep -E "mlflow|bentoml|transformers"
 | `docker ps` | List running containers |
 | `kubectl get nodes` | List Kubernetes nodes |
 | `kind get clusters` | List kind clusters |
-| `source venv/bin/activate` | Activate virtual environment (macOS) |
+| `source venv/bin/activate` | Activate virtual environment (macOS / Linux / WSL) |
+| `venv\Scripts\Activate.ps1` | Activate virtual environment (Windows PowerShell) |
 | `deactivate` | Deactivate virtual environment |
 | `pip list` | List installed packages |
 | `mlflow ui` | Start MLflow tracking server |
@@ -906,15 +1068,15 @@ Once your environment is set up (either macOS local or Codespaces):
 
 | Home | Next |
 |:----:|-----:|
-| [🏠 Home](Home.md) | [Module 1: Model Training & Experiment Tracking](Module-1.md) → |
+| [🏠 Home](Home) | [Module 1: Model Training & Experiment Tracking](Module-1) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

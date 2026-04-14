@@ -98,8 +98,12 @@ curl -X POST http://localhost:8080/predict \
      -H "Content-Type: application/json" \
      -d '{"text":"Go is fast!"}'
 
-# Validate your work
-./tests/test_gateway.sh
+# Quick smoke-test (health + prediction + metrics)
+curl -fsS http://localhost:8080/health   >/dev/null && echo "health OK"
+curl -fsS http://localhost:8080/metrics  >/dev/null && echo "metrics OK"
+curl -fsS -X POST http://localhost:8080/predict \
+     -H "Content-Type: application/json" \
+     -d '{"text":"Go is fast!"}' && echo  # should print JSON response
 ```
 
 **Key TODOs (20 total):**
@@ -172,12 +176,15 @@ curl -X POST http://localhost:8080/predict \
 ### 4. Validate All Work
 
 ```bash
-cd starter
-./tests/test_gateway.sh
-
-# If all pass:
-🎉 ALL TESTS PASSED!
+# From the starter dir, with gateway running on :8080 and ML service on :3000
+curl -fsS http://localhost:8080/health   >/dev/null && echo "health OK"
+curl -fsS http://localhost:8080/metrics  | grep -q http_requests_total && echo "metrics OK"
+curl -fsS -X POST http://localhost:8080/predict \
+     -H "Content-Type: application/json" \
+     -d '{"text":"Kubernetes + Go!"}' | grep -q sentiment && echo "predict OK"
 ```
+
+If all three echo OK, you've completed the exercise.
 ---
 
 ## Part 3: Architecture & Concepts
@@ -675,15 +682,15 @@ This configuration is suitable for production ML APIs that need:
 
 | Previous | Home | Next |
 |:---------|:----:|-----:|
-| ← [Module 3: Kubernetes Deployment](Module-3.md) | [🏠 Home](Home.md) | [Module 5: Kubeflow Pipelines & Model Serving](Module-5.md) → |
+| ← [Module 3: Kubernetes Deployment](Module-3) | [🏠 Home](Home) | [Module 5: Kubeflow Pipelines & Model Serving](Module-5) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

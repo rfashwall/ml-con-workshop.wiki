@@ -126,7 +126,8 @@ cd modules/module-5
 python3 -m venv venv
 
 # Activate it
-source venv/bin/activate  # macOS/Linux
+source venv/bin/activate              # macOS / Linux / WSL
+# Windows PowerShell: venv\Scripts\Activate.ps1
 ```
 
 ### Step 2: Install Dependencies
@@ -1069,15 +1070,15 @@ kind delete cluster --name mlops-workshop
 
 | Previous | Home | Next |
 |:---------|:----:|-----:|
-| ← [Module 4: API Gateway & Polyglot Architecture](Module-4.md) | [🏠 Home](Home.md) | [Module 6: Monitoring & Observability](Module-6.md) → |
+| ← [Module 4: API Gateway & Polyglot Architecture](Module-4) | [🏠 Home](Home) | [Module 6: Monitoring & Observability](Module-6) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 

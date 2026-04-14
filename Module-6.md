@@ -141,7 +141,7 @@ kubectl port-forward svc/api-gateway-service 8080:80
 for i in {1..100}; do
   curl -X POST http://localhost:8080/predict \
        -H "Content-Type: application/json" \
-          -d '{"request": {"text": "Go is amazing!","request_id": null}}' &
+          -d '{"text": "Go is amazing!"}' &
 done
 
 # Watch metrics in Grafana
@@ -359,7 +359,7 @@ kubectl port-forward svc/api-gateway-service 8080:80 &
 for i in {1..20}; do
   curl -X POST http://localhost:8080/predict \
        -H "Content-Type: application/json" \
-       -d '{"request": {"text": "Go is amazing!","request_id": null}}' || true
+       -d '{"text": "Go is amazing!"}' || true
   sleep 1
 done
 
@@ -480,13 +480,13 @@ kube_pod_status_phase{pod=~"sentiment-api.*"}
 kubectl port-forward svc/api-gateway-service 8080:80 &
 curl -X POST http://localhost:8080/predict \
      -H "Content-Type: application/json" \
-     -d '{"request": {"text": "Go is amazing!","request_id": null}}'
+     -d '{"text": "Go is amazing!"}'
 
 # Generate continuous traffic (light)
 for i in {1..100}; do
   curl -X POST http://localhost:8080/predict \
        -H "Content-Type: application/json" \
-       -d '{"request": {"text": "Go is amazing!","request_id": "'$i'"}}' &
+       -d '{"text": "Go is amazing!", "request_id": "'$i'"}' &
   sleep 0.1
 done
 
@@ -495,7 +495,7 @@ while true; do
   for i in {1..10}; do
     curl -X POST http://localhost:8080/predict \
          -H "Content-Type: application/json" \
-         -d '{"request": {"text": "Go is amazing!","request_id": "'$i'"}}' &
+         -d '{"text": "Go is amazing!", "request_id": "'$i'"}' &
   done
   sleep 1
 done
@@ -504,7 +504,7 @@ done
 for i in {1..50}; do
   curl -X POST http://localhost:8080/predict \
        -H "Content-Type: application/json" \
-       -d '{"request": {"text": "Go is amazing!","request_id": null}}' &
+       -d '{"text": "Go is amazing!"}' &
   curl -X POST http://localhost:8080/predict \
        -d 'invalid json' &
 done
@@ -721,15 +721,15 @@ From model training (Module 1) to monitoring (Module 6), you now have hands-on e
 
 | Previous | Home | Next |
 |:---------|:----:|-----:|
-| ← [Module 5: Kubeflow Pipelines & Model Serving](Module-5.md) | [🏠 Home](Home.md) | [Module 7: CI/CD with GitHub Actions](Module-7.md) → |
+| ← [Module 5: Kubeflow Pipelines & Model Serving](Module-5) | [🏠 Home](Home) | [Module 7: CI/CD with GitHub Actions](Module-7) → |
 
 ---
 
 ### Quick Links
-- [🏠 Workshop Home](Home.md)
-- [📖 All Modules](Home.md#modules)
+- [🏠 Workshop Home](Home)
+- [📖 All Modules](Home#modules)
 - [🔧 Troubleshooting](Troubleshooting.md)
-- [💬 Getting Help](Home.md#getting-help)
+- [💬 Getting Help](Home#getting-help)
 
 ---
 
