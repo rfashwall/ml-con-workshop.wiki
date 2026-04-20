@@ -41,8 +41,8 @@ Before starting, ensure you have:
   ```
 
 - **Python 3.9-3.13**
-  ```bash
-  python3 --version
+  ```powershell
+  python --version
   ```
 
 - **8GB+ RAM available** for the Kubernetes cluster
@@ -55,10 +55,13 @@ Before starting, ensure you have:
 ### Step 1: Run Installation Script
 
 ```bash
-cd modules/module-5
+# macOS / Linux / WSL
+cd modules/module-5 && ./scripts/install-kubeflow.sh
+```
 
-# Run automated installation
-./scripts/install-kubeflow.sh
+```powershell
+# Windows PowerShell
+cd modules/module-5; .\scripts\install-kubeflow.ps1
 ```
 
 **What this does:**
@@ -120,14 +123,17 @@ You should see the Kubeflow Pipelines dashboard.
 ### Step 1: Create Virtual Environment
 
 ```bash
+# macOS / Linux / WSL
 cd modules/module-5
-
-# Create virtual environment
 python3 -m venv venv
+source venv/bin/activate
+```
 
-# Activate it
-source venv/bin/activate              # macOS / Linux / WSL
-# Windows PowerShell: venv\Scripts\Activate.ps1
+```powershell
+# Windows PowerShell
+cd modules/module-5
+python -m venv venv
+venv\Scripts\Activate.ps1
 ```
 
 ### Step 2: Install Dependencies
@@ -148,12 +154,14 @@ pip install -r requirements.txt
 ### Step 3: Verify Installation
 
 ```bash
-# Check kfp version
 pip show kfp
-# Should show: Version: 2.14.3
+python3 -c "from kfp.dsl import component, pipeline; print('KFP imports working')"
+```
 
-# Test imports
-python3 -c "from kfp.dsl import component, pipeline; print('✓ KFP imports working')"
+```powershell
+# Windows PowerShell
+pip show kfp
+python -c "from kfp.dsl import component, pipeline; print('KFP imports working')"
 ```
 
 ---
@@ -163,8 +171,13 @@ python3 -c "from kfp.dsl import component, pipeline; print('✓ KFP imports work
 Run the verification script:
 
 ```bash
-cd modules/module-5
-./scripts/verify-installation.sh
+# macOS / Linux / WSL
+cd modules/module-5 && ./scripts/verify-installation.sh
+```
+
+```powershell
+# Windows PowerShell
+cd modules/module-5; .\scripts\verify-installation.ps1
 ```
 
 **Expected output:**
@@ -417,15 +430,11 @@ POST /v1/models/MODEL_NAME:predict
 
 ### Step 1: Open the File
 
-```bash
+```powershell
 cd modules/module-5/starter
 
-# Open in your editor
-code components/data_prep.py  # VS Code
-# OR
-nano components/data_prep.py  # Terminal editor
-# OR
-open components/data_prep.py  # macOS default
+# Open in VS Code
+code components/data_prep.py
 ```
 
 ### Step 2: Complete the TODOs
@@ -454,9 +463,9 @@ You need to implement:
 
 ### Part A: Training Component
 
-```bash
+```powershell
 cd modules/module-5/starter
-open components/train.py
+code components/train.py
 ```
 
 **What you'll implement:**
@@ -474,8 +483,8 @@ open components/train.py
 
 ### Part B: Evaluation Component
 
-```bash
-open components/evaluate.py
+```powershell
+code components/evaluate.py
 ```
 
 **What you'll implement:**
@@ -494,9 +503,9 @@ open components/evaluate.py
 
 ### Step 1: Open Pipeline File
 
-```bash
+```powershell
 cd modules/module-5/starter
-open recommendation_pipeline.py
+code recommendation_pipeline.py
 ```
 
 ### Step 2: Complete the TODOs
@@ -625,9 +634,7 @@ kubectl apply -f kserve/rbac-fix.yaml
 
 **Verify permissions:**
 ```bash
-kubectl auth can-i create inferenceservices \
-  --as=system:serviceaccount:kubeflow:pipeline-runner \
-  -n default
+kubectl auth can-i create inferenceservices --as=system:serviceaccount:kubeflow:pipeline-runner -n default
 ```
 
 **Should return:** `yes`
@@ -638,7 +645,7 @@ kubectl auth can-i create inferenceservices \
 cd modules/module-5/solution
 
 # Compile solution pipeline (includes deploy component)
-python3 recommendation_pipeline_solution.py --output pipeline_with_deploy.yaml
+python recommendation_pipeline_solution.py --output pipeline_with_deploy.yaml
 ```
 
 ### Step 3: Upload and Run
@@ -688,22 +695,27 @@ kubectl logs -n default <pod-name>
 
 ### Step 1: Port-Forward to Service
 
+Get the full pod name first:
 ```bash
-# In a separate terminal
-kubectl port-forward -n default pod/movie-recommender-predictor 8080:80
+kubectl get pods -n default | grep movie-recommender
+```
+
+Then port-forward (use port **8082** to avoid conflict with Kubeflow UI on 8080):
+```bash
+# Run in a separate terminal and keep it open
+kubectl port-forward -n default pod/<pod-name-from-above> 8082:8080
 ```
 
 ### Step 2: Make a Prediction
 
 ```bash
-# Basic prediction
-curl -X POST http://localhost:8080/v1/models/recommender:predict \
-  -H "Content-Type: application/json" \
-  -d '{
-    "instances": [
-      {"user_id": 1, "n_recommendations": 5}
-    ]
-  }'
+# macOS / Linux / WSL
+curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Type: application/json" -d '{"instances": [{"user_id": 1, "n_recommendations": 5}]}'
+```
+
+```powershell
+# Windows PowerShell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5}]}'
 ```
 
 **Expected response:**
@@ -736,10 +748,12 @@ curl -X POST http://localhost:8080/v1/models/recommender:predict \
 ### Step 3: Test Different Users
 
 ```bash
-# Try different user IDs
-curl -X POST http://localhost:8080/v1/models/recommender:predict \
-  -H "Content-Type: application/json" \
-  -d '{"instances": [{"user_id": 42, "n_recommendations": 3}]}'
+curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Type: application/json" -d '{"instances": [{"user_id": 42, "n_recommendations": 3}]}'
+```
+
+```powershell
+# Windows PowerShell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 42, "n_recommendations": 3}]}'
 ```
 
 ---
@@ -831,32 +845,20 @@ The service supports filtering recommendations by genre:
 
 **Get only Action movies:**
 ```bash
-curl -X POST http://localhost:8080/v1/models/recommender:predict \
-  -H "Content-Type: application/json" \
-  -d '{
-    "instances": [
-      {
-        "user_id": 1,
-        "n_recommendations": 5,
-        "genre": "Action"
-      }
-    ]
-  }'
+curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Type: application/json" -d '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Action"}]}'
+```
+```powershell
+# Windows PowerShell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Action"}]}'
 ```
 
 **Get Comedy movies:**
 ```bash
-curl -X POST http://localhost:8080/v1/models/recommender:predict \
-  -H "Content-Type: application/json" \
-  -d '{
-    "instances": [
-      {
-        "user_id": 1,
-        "n_recommendations": 5,
-        "genre": "Comedy"
-      }
-    ]
-  }'
+curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Type: application/json" -d '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Comedy"}]}'
+```
+```powershell
+# Windows PowerShell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Comedy"}]}'
 ```
 
 **How it works:**
@@ -872,6 +874,19 @@ curl -X POST http://localhost:8080/v1/models/recommender:predict \
 
 ## Common Issues & Solutions
 
+### Issue 0: MinIO Deprecation Warnings (Expected — Not an Error)
+
+During installation you will see these warnings in the MinIO pod logs:
+
+```
+WARNING: MINIO_ACCESS_KEY and MINIO_SECRET_KEY are deprecated.
+         Please use MINIO_ROOT_USER and MINIO_ROOT_PASSWORD
+```
+
+**This is normal.** The Kubeflow manifests still use the old environment variable names, but MinIO accepts them and starts successfully. You can ignore these warnings — MinIO will be running and healthy.
+
+---
+
 ### Issue 1: Minio Pod CrashLoopBackOff
 
 **Error:**
@@ -883,16 +898,15 @@ minio-xxx   0/2   CrashLoopBackOff
 
 **Fix:**
 ```bash
-# Patch with compatible image
-kubectl set image deployment/minio -n kubeflow \
-  minio=minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1
-
-# Wait for rollout
+kubectl set image deployment/minio -n kubeflow minio=minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1
 kubectl rollout status deployment/minio -n kubeflow
-
-# Verify
 kubectl get pods -n kubeflow | grep minio
-# Should show: minio-xxx   2/2   Running
+```
+```powershell
+# Windows PowerShell
+kubectl set image deployment/minio -n kubeflow minio=minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1
+kubectl rollout status deployment/minio -n kubeflow
+kubectl get pods -n kubeflow | Select-String "minio"
 ```
 
 ---
@@ -955,7 +969,7 @@ failed to resolve image to digest: 401 Unauthorized
 **Cause:** Knative tries to pull from Docker Hub, but image is local
 
 **Fix:**
-```bash
+```powershell
 # 1. Tag with kind.local prefix
 docker tag movie-recommender:latest kind.local/movie-recommender:latest
 
@@ -963,11 +977,10 @@ docker tag movie-recommender:latest kind.local/movie-recommender:latest
 kind load docker-image kind.local/movie-recommender:latest --name mlops-workshop
 
 # 3. Verify loaded
-docker exec mlops-workshop-control-plane crictl images | grep movie-recommender
+docker exec mlops-workshop-control-plane crictl images | Select-String "movie-recommender"
 
 # 4. Update InferenceService
-kubectl patch inferenceservice movie-recommender -n default --type='json' \
-  -p='[{"op": "replace", "path": "/spec/predictor/containers/0/image", "value": "kind.local/movie-recommender:latest"}]'
+kubectl set image inferenceservice/movie-recommender -n default kserve-container=kind.local/movie-recommender:latest
 
 # OR delete and recreate
 kubectl delete inferenceservice movie-recommender -n default
@@ -982,7 +995,7 @@ kubectl delete inferenceservice movie-recommender -n default
 
 ### Kubeflow Management
 
-```bash
+```powershell
 # Access UI
 kubectl port-forward -n kubeflow svc/ml-pipeline-ui 8080:80
 
@@ -1002,7 +1015,7 @@ kubectl rollout restart deployment -n kubeflow
 
 ### Cleanup
 
-```bash
+```powershell
 # Delete pipeline run
 kubectl delete pipelinerun <run-name> -n kubeflow
 

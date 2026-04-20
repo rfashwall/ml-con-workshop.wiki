@@ -108,35 +108,282 @@ curl -fsS -X POST http://localhost:8080/predict \
 
 **Key TODOs (20 total):**
 
-**Configuration & Metrics (3 TODOs):**
-1. Complete configuration loading
-2. HTTP request counter metric
-3. HTTP request duration metric
+#### Configuration (TODO 1)
 
-**Middleware (3 TODOs):**
-4. Request ID middleware
-5. Logging middleware completion
-6. Metrics recording
+**TODO 1:** Return a populated `Config` struct from `loadConfig()`
+```go
+// FILL IN: Return Config struct with all fields populated from env vars
+return &Config{
+    Port:           getEnv("GATEWAY_PORT", "8080"),
+    BackendURL:     getEnv("BACKEND_URL", "http://sentiment-api-service:80"),
+    RequestTimeout: 10 * time.Second,
+    LogLevel:       getEnv("LOG_LEVEL", "info"),
+    Environment:    getEnv("ENVIRONMENT", "production"),
+}
+// Hint: Replace the `return nil` — all fields use getEnv so the gateway is configurable via environment variables
+```
 
-**Handlers (4 TODOs):**
-7. Create handler and register routes
-8. Validate HTTP method in health handler
-9. Backend health check request
-10. Backend health status in response
+#### Prometheus Metrics (TODOs 2-3)
 
-**Proxy Logic (6 TODOs):**
-11. Read request body
-12. Create backend request
-13. Copy headers to backend
-14. Send backend request with metrics
-15. Copy response headers
-16. Copy status code and body
+**TODO 2:** Define the HTTP request counter
+```go
+// FILL IN: promauto.NewCounterVec with method, endpoint, and status labels
+httpRequestsTotal = promauto.NewCounterVec(
+    prometheus.CounterOpts{
+        Name: "gateway_http_requests_total",
+        Help: "Total number of HTTP requests",
+    },
+    []string{"method", "endpoint", "status"},
+)
+// Hint: Replace the `= nil` — the status label lets you split success vs error counts in Grafana
+```
 
-**Server Setup (4 TODOs):**
-17. Setup structured logging
-18. Create HTTP server
-19. Start server in goroutine
-20. Graceful shutdown
+**TODO 3:** Define the HTTP request duration histogram
+```go
+// FILL IN: promauto.NewHistogramVec with method and endpoint labels
+httpRequestDuration = promauto.NewHistogramVec(
+    prometheus.HistogramOpts{
+        Name:    "gateway_http_request_duration_seconds",
+        Help:    "HTTP request duration in seconds",
+        Buckets: prometheus.DefBuckets,
+    },
+    []string{"method", "endpoint"},
+)
+// Hint: Replace the `= nil` — DefBuckets gives you the standard latency buckets (5ms … 10s)
+```
+
+#### Middleware (TODOs 4-6)
+
+**TODO 4:** Generate and propagate a request ID in `requestIDMiddleware`
+```go
+// FILL IN: Reuse incoming X-Request-ID or generate a fresh UUID
+requestID := r.Header.Get("X-Request-ID")
+if requestID == "" {
+    requestID = uuid.New().String()
+}
+ctx := context.WithValue(r.Context(), "request_id", requestID)
+w.Header().Set("X-Request-ID", requestID)
+next.ServeHTTP(w, r.WithContext(ctx))
+// Hint: Storing the ID in the context lets every downstream handler retrieve it without passing it explicitly
+```
+
+**TODO 5:** Call the next handler and log the completed request in `loggingMiddleware`
+```go
+// FILL IN: Delegate to next, then emit a structured completion log
+next.ServeHTTP(rw, r)
+duration := time.Since(start)
+logger.Info("request completed",
+    "request_id", requestID,
+    "method", r.Method,
+    "path", r.URL.Path,
+    "status", rw.statusCode,
+    "duration_ms", duration.Milliseconds(),
+    "bytes_written", rw.written)
+// Hint: rw is the wrapped responseWriter that captures status code and bytes — use it, not w
+```
+
+**TODO 6:** Record Prometheus metrics after each request in `metricsMiddleware`
+```go
+// FILL IN: Increment the counter and observe the duration using the captured status code
+httpRequestsTotal.WithLabelValues(r.Method, r.URL.Path, fmt.Sprintf("%d", rw.statusCode)).Inc()
+httpRequestDuration.WithLabelValues(r.Method, r.URL.Path).Observe(duration)
+// Hint: duration is already computed as time.Since(start).Seconds() just above — reuse it
+```
+
+#### Handlers (TODOs 7-10)
+
+**TODO 7:** Create the HTTP mux and register all routes in `createHandler`
+```go
+// FILL IN: Wire up every endpoint and wrap the mux with all three middlewares
+mux := http.NewServeMux()
+mux.HandleFunc("/health", g.handleHealth)
+mux.HandleFunc("/predict", g.handlePredict)
+mux.HandleFunc("/batch_predict", g.handleBatchPredict)
+mux.Handle("/metrics", promhttp.Handler())
+mux.HandleFunc("/", g.handleRoot)
+return chain(mux, requestIDMiddleware, loggingMiddleware(g.logger), metricsMiddleware)
+// Hint: Replace `return nil` — chain applies middlewares in order: request ID → logging → metrics
+```
+
+**TODO 8:** Reject non-GET methods in `handleHealth`
+```go
+// FILL IN: Return 405 for any method that is not GET
+if r.Method != http.MethodGet {
+    http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+    return
+}
+// Hint: Health checks should only respond to GET; rejecting early avoids unnecessary backend probes
+```
+
+**TODO 9:** Probe the backend `/health` endpoint with a short timeout
+```go
+// FILL IN: Create a 2-second context and fire a GET to the backend
+ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+defer cancel()
+req, _ := http.NewRequestWithContext(ctx, http.MethodGet, g.config.BackendURL+"/health", nil)
+resp, err := g.httpClient.Do(req)
+// Hint: A dedicated short timeout prevents a slow backend from blocking the gateway's own health response
+```
+
+**TODO 10:** Include the backend's reachability in the health JSON response
+```go
+// FILL IN: Populate health["backend"] based on whether err is nil
+if err != nil {
+    health["backend"] = "unreachable"
+    health["backend_error"] = err.Error()
+} else {
+    resp.Body.Close()
+    health["backend"] = "ok"
+    health["backend_status"] = resp.StatusCode
+}
+// Hint: Kubernetes readiness probes read this response — reporting backend failures here lets K8s route traffic away automatically
+```
+
+#### Proxy Logic (TODOs 11-16)
+
+**TODO 11:** Read the incoming request body in `proxyRequest`
+```go
+// FILL IN: Drain r.Body so you can forward the raw bytes to the backend
+body, err := io.ReadAll(r.Body)
+if err != nil {
+    g.logger.Error("failed to read request body", "request_id", requestID, "error", err)
+    http.Error(w, "Failed to read request", http.StatusBadRequest)
+    return
+}
+defer r.Body.Close()
+// Hint: Reading the body fully lets you log its size and forward it as a fresh reader to the backend
+```
+
+**TODO 12:** Build the outbound request to the backend service
+```go
+// FILL IN: Construct a new request targeting the backend URL + path
+backendURL := g.config.BackendURL + path
+req, err := http.NewRequestWithContext(r.Context(), r.Method, backendURL, bytes.NewReader(body))
+if err != nil {
+    g.logger.Error("failed to create backend request", "request_id", requestID, "error", err)
+    http.Error(w, "Internal server error", http.StatusInternalServerError)
+    return
+}
+// Hint: Passing r.Context() propagates the deadline and cancellation from the original client request
+```
+
+**TODO 13:** Forward the client's headers to the backend and stamp the request ID
+```go
+// FILL IN: Copy all safe headers; skip hop-by-hop headers like Host and Connection
+for key, values := range r.Header {
+    if key != "Host" && key != "Connection" {
+        for _, value := range values {
+            req.Header.Add(key, value)
+        }
+    }
+}
+req.Header.Set("X-Request-ID", requestID)
+// Hint: Content-Type and Authorization must be forwarded so the backend can parse the body and authenticate
+```
+
+**TODO 14:** Send the request to the backend and record timing metrics
+```go
+// FILL IN: Execute the request, measure duration, and label backend metrics
+start := time.Now()
+resp, err := g.httpClient.Do(req)
+duration := time.Since(start).Seconds()
+statusLabel := "error"
+if resp != nil {
+    statusLabel = fmt.Sprintf("%d", resp.StatusCode)
+}
+backendRequestsTotal.WithLabelValues(path, statusLabel).Inc()
+backendRequestDuration.WithLabelValues(path).Observe(duration)
+if err != nil {
+    g.logger.Error("backend request failed", "request_id", requestID, "error", err)
+    http.Error(w, "Backend unavailable", http.StatusBadGateway)
+    return
+}
+defer resp.Body.Close()
+// Hint: Record metrics even on error so dashboards show failure rate, not just silence
+```
+
+**TODO 15:** Copy all response headers from the backend to the client
+```go
+// FILL IN: Forward every header the backend sets so clients see Content-Type, Cache-Control, etc.
+for key, values := range resp.Header {
+    for _, value := range values {
+        w.Header().Add(key, value)
+    }
+}
+// Hint: Headers must be written before WriteHeader — Go's ResponseWriter will ignore headers set afterward
+```
+
+**TODO 16:** Write the backend's status code and stream its body to the client
+```go
+// FILL IN: Forward status code first, then stream the response body
+w.WriteHeader(resp.StatusCode)
+_, err = io.Copy(w, resp.Body)
+if err != nil {
+    g.logger.Error("failed to write response", "request_id", requestID, "error", err)
+}
+// Hint: io.Copy streams the body without loading it fully into memory — important for large batch responses
+```
+
+#### Server Setup (TODOs 17-20)
+
+**TODO 17:** Create a structured JSON logger with the configured log level
+```go
+// FILL IN: Map the LOG_LEVEL string to an slog.Level and build a JSON handler
+var logLevel slog.Level
+switch config.LogLevel {
+case "debug":  logLevel = slog.LevelDebug
+case "info":   logLevel = slog.LevelInfo
+case "warn":   logLevel = slog.LevelWarn
+case "error":  logLevel = slog.LevelError
+default:       logLevel = slog.LevelInfo
+}
+logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
+slog.SetDefault(logger)
+// Hint: JSON output lets log aggregators (Loki, Datadog) parse fields like request_id and duration_ms automatically
+```
+
+**TODO 18:** Configure the HTTP server with production-safe timeouts
+```go
+// FILL IN: Create http.Server with read, write, and idle timeouts
+server := &http.Server{
+    Addr:         ":" + config.Port,
+    Handler:      gateway.createHandler(),
+    ReadTimeout:  15 * time.Second,
+    WriteTimeout: 15 * time.Second,
+    IdleTimeout:  60 * time.Second,
+}
+// Hint: Without timeouts, slow clients can hold connections open and exhaust the goroutine pool
+```
+
+**TODO 19:** Start the server in a goroutine so the main goroutine can handle shutdown signals
+```go
+// FILL IN: Launch ListenAndServe in a goroutine; treat ErrServerClosed as a clean exit
+go func() {
+    logger.Info("server listening", "addr", server.Addr)
+    if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+        logger.Error("server failed", "error", err)
+        os.Exit(1)
+    }
+}()
+// Hint: http.ErrServerClosed is returned by ListenAndServe after Shutdown() is called — it is not an error
+```
+
+**TODO 20:** Block until a termination signal arrives, then shut down gracefully
+```go
+// FILL IN: Wait for SIGINT or SIGTERM, then give in-flight requests 30 s to finish
+quit := make(chan os.Signal, 1)
+signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+<-quit
+logger.Info("shutting down server...")
+ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+defer cancel()
+if err := server.Shutdown(ctx); err != nil {
+    logger.Error("server forced to shutdown", "error", err)
+    os.Exit(1)
+}
+logger.Info("server stopped gracefully")
+// Hint: Kubernetes sends SIGTERM before killing a pod — this 30-second window lets active predictions complete
+```
 
 ### 2. Build Docker Image
 

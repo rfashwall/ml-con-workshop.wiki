@@ -2,10 +2,11 @@
 
 ## Overview
 
-This workshop supports three setup options:
+This workshop supports four setup options:
 - **Option A: macOS Local Setup** — For macOS users who want to run locally
 - **Option B: GitHub Codespaces** — Cloud-based, works on any platform (recommended if you don't want to install anything locally)
-- **Option C: Windows (WSL 2)** — For Windows users who want to run locally
+- **Option C: Windows (WSL 2)** — For Windows users running bash scripts inside a Linux environment
+- **Option D: Windows Native (PowerShell)** — For Windows users running Docker Desktop and kind natively without WSL
 
 Choose the option that works best for you.
 
@@ -15,7 +16,8 @@ Choose the option that works best for you.
 |---|---|---|
 | macOS (Intel & Apple Silicon) | Supported | Follow Option A |
 | Linux (Ubuntu 20.04+) | Supported | Follow Option A, substitute `apt` for `brew` |
-| Windows 10/11 | Supported via WSL 2 | Follow Option C. `cmd.exe` / PowerShell alone is not enough — workshop scripts are bash. |
+| Windows 10/11 (native) | Supported | Follow Option D. Docker Desktop + kind + PowerShell — no WSL required. |
+| Windows 10/11 (WSL 2) | Supported | Follow Option C. Gives a full Linux environment inside Windows. |
 | Any (browser) | Supported | Follow Option B (Codespaces) |
 
 ### A note on `python` vs `python3`
@@ -512,6 +514,221 @@ VS Code opens on Windows but runs Python/Go/extensions inside WSL. Terminal, deb
 
 ---
 
+## Option D: Windows Native (PowerShell)
+
+Run the workshop natively on Windows 10/11 using PowerShell — Docker Desktop and kind run directly on Windows, no WSL required.
+
+> **Prefer not to install anything?** Use **[Option B: GitHub Codespaces](#option-b-github-codespaces)** instead.
+
+---
+
+### Step 1: Install Python 3.11+
+
+1. Download the installer from [python.org/downloads](https://www.python.org/downloads/)
+2. Run the installer and **check "Add python.exe to PATH"** before clicking Install
+3. Verify in a new PowerShell window:
+
+```powershell
+python --version
+# Expected: Python 3.11+
+```
+
+---
+
+### Step 2: Install Go 1.21+
+
+```powershell
+winget install GoLang.Go
+```
+
+Close and reopen PowerShell, then verify:
+
+```powershell
+go version
+# Expected: go1.21+
+```
+
+---
+
+### Step 3: Install Docker Desktop
+
+1. Download [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/)
+2. Run the installer (WSL 2 backend is optional — the native Hyper-V backend works fine)
+3. Launch Docker Desktop and wait for the whale icon to appear in the system tray
+4. Allocate resources: **Settings → Resources** → at least 8 GB memory, 4 CPUs, 20 GB disk → Apply & Restart
+
+Verify in PowerShell:
+
+```powershell
+docker --version
+docker run hello-world
+```
+
+---
+
+### Step 4: Install kubectl
+
+```powershell
+winget install Kubernetes.kubectl
+```
+
+Verify:
+
+```powershell
+kubectl version --client
+# Expected: v1.28+
+```
+
+---
+
+### Step 5: Install kind
+
+```powershell
+winget install Kubernetes.kind
+```
+
+Verify:
+
+```powershell
+kind version
+# Expected: kind v0.20+
+```
+
+---
+
+### Step 6: Install Git
+
+```powershell
+winget install Git.Git
+```
+
+Close and reopen PowerShell after install.
+
+---
+
+### Step 7: Clone the Workshop Repository
+
+```powershell
+git clone https://github.com/rfashwall/ml-con-workshop.git
+cd ml-con-workshop
+```
+
+---
+
+### Step 8: Set Up Python Virtual Environment
+
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+> **If `Activate.ps1` is blocked by execution policy**, run once:
+> ```powershell
+> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+> ```
+
+Verify packages:
+
+```powershell
+pip list | Select-String "mlflow|bentoml|transformers"
+```
+
+---
+
+### Step 9: Create Kubernetes Cluster
+
+```powershell
+kind create cluster --config modules/module-0/kind.yaml
+```
+
+Verify:
+
+```powershell
+kubectl cluster-info --context kind-mlops-workshop
+kubectl get nodes
+```
+
+Expected:
+
+```
+NAME                            STATUS   ROLES           AGE   VERSION
+mlops-workshop-control-plane    Ready    control-plane   2m    v1.34.0
+mlops-workshop-worker           Ready    <none>          2m    v1.34.0
+```
+
+Untaint the control-plane node:
+
+```powershell
+kubectl taint nodes mlops-workshop-control-plane node-role.kubernetes.io/control-plane:NoSchedule-
+```
+
+---
+
+### Step 10: Verify Setup
+
+```powershell
+python --version
+go version
+docker --version
+kubectl version --client
+kind version
+kind get clusters
+```
+
+Then start MLflow:
+
+```powershell
+mlflow ui
+```
+
+Open http://localhost:5000 — you should see the MLflow tracking UI.
+
+---
+
+### Windows Native Troubleshooting
+
+**`Activate.ps1` is blocked**
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+**`docker: command not found` / Docker daemon not running**
+- Open Docker Desktop from the Start menu and wait for the system tray icon to show "Docker Desktop is running".
+
+**`localhost` unreachable from browser after `mlflow ui`**
+- MLflow binds to `127.0.0.1:5000` by default. Navigate to http://127.0.0.1:5000 if `localhost` redirects oddly.
+
+**kind cluster creation fails**
+```powershell
+kind delete cluster --name mlops-workshop
+docker ps   # confirm Docker is running
+kind create cluster --config modules/module-0/kind.yaml
+```
+
+**`winget` not available**
+- Update Windows: Start → Settings → Windows Update. `winget` ships with Windows 10 1709+ via App Installer.
+
+---
+
+### Windows Native Setup Complete!
+
+**Verification checklist:**
+- [ ] Python 3.11+ installed and on PATH
+- [ ] Go 1.21+ installed
+- [ ] Docker Desktop running
+- [ ] kubectl installed
+- [ ] kind installed
+- [ ] Repository cloned
+- [ ] Virtual environment created and activated (`(venv)` prefix visible)
+- [ ] All Python packages installed (mlflow, bentoml, transformers, torch)
+- [ ] kind cluster "mlops-workshop" created
+- [ ] `kubectl get nodes` shows nodes in Ready status
+- [ ] MLflow UI starts at http://localhost:5000
+
+---
+
 ## Option B: GitHub Codespaces
 
 ### What is GitHub Codespaces?
@@ -984,6 +1201,28 @@ pip list | grep -E "mlflow|bentoml|transformers|torch"
 kubectl get nodes
 
 # Expected: 2 nodes in Ready status
+```
+
+### Windows Native Users
+
+```powershell
+python --version
+go version
+docker --version
+kubectl version --client
+kind version
+kind get clusters
+```
+
+**Test Python packages:**
+```powershell
+pip list | Select-String "mlflow|bentoml|transformers|torch"
+```
+
+**Test Kubernetes:**
+```powershell
+kubectl get nodes
+# Expected: nodes in Ready status
 ```
 
 ### Codespaces Users

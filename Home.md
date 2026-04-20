@@ -12,7 +12,8 @@ This **6-hour hands-on workshop** teaches you to build production-ready ML syste
 |---|---|
 | macOS (Intel & Apple Silicon) | Local — **[Module 0 → Option A](Module-0#option-a-macos-local-setup)** |
 | Linux (Ubuntu 20.04+) | Local — follow Option A, `apt` instead of `brew` |
-| Windows 10/11 | Local via WSL 2 — **[Module 0 → Option C](Module-0#option-c-windows-wsl-2)** |
+| Windows 10/11 (native) | Local — **[Module 0 → Option D](Module-0#option-d-windows-native-powershell)** |
+| Windows 10/11 (WSL 2) | Local — **[Module 0 → Option C](Module-0#option-c-windows-wsl-2)** |
 | Any (browser, zero install) | **[Module 0 → Option B: Codespaces](Module-0#option-b-github-codespaces)** |
 
 ---
@@ -201,6 +202,58 @@ Automate your ML deployment pipeline with GitHub Actions.
 4. **Step 4:** Production-Ready Pipeline
 
 → **[Start Module 7: GitHub Actions CI/CD](Module-7)**
+
+---
+
+## Installing on Windows (Native PowerShell)
+
+Run the workshop natively on Windows 10/11 using PowerShell — no WSL required.
+
+### Prerequisites
+
+| Tool | Install |
+|---|---|
+| Python 3.11+ | [python.org](https://www.python.org/downloads/) — check **"Add to PATH"** during install |
+| Docker Desktop | [docker.com](https://www.docker.com/products/docker-desktop/) |
+| kind | `winget install Kubernetes.kind` or download from [kind.sigs.k8s.io](https://kind.sigs.k8s.io/) |
+| kubectl | `winget install Kubernetes.kubectl` |
+| Go 1.21+ | `winget install GoLang.Go` |
+| Git | [git-scm.com](https://git-scm.com/download/win) |
+
+### Setup
+
+**1. Clone the repo**
+
+```powershell
+git clone <repo-url>
+cd ml-con-workshop
+```
+
+**2. Create a Python virtual environment**
+
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+**3. Verify Docker and kind**
+
+```powershell
+docker version
+kind version
+kubectl version --client
+```
+
+**4. Create a local Kubernetes cluster**
+
+```powershell
+kind create cluster --name ml-workshop
+kubectl cluster-info --context kind-ml-workshop
+```
+
+> **Note:** Throughout the wiki, bash snippets like `source venv/bin/activate` become `venv\Scripts\Activate.ps1` in PowerShell, and paths use `\` instead of `/`.
 
 ---
 

@@ -106,13 +106,43 @@ curl -X POST http://localhost:3000/predict \
 open http://localhost:3000
 ```
 
-**Key TODOs:**
-1. Add `@bentoml.service` decorator to class
-2. Define `__init__` method
-3. Load pipeline in `__init__` as `self.pipeline`
-4. Add `@bentoml.api` decorator to predict method
-5. Extract text and run prediction
-6. Return first result from result list
+**Key TODOs to Complete**
+
+**TODO 1:** Add `@bentoml.service` decorator to the class
+```python
+# FILL IN: @bentoml.service(resources={"cpu": "2"}, traffic={"timeout": 30})
+# Hint: Place the decorator directly above the class definition
+```
+
+**TODO 2:** Define `__init__` method
+```python
+# FILL IN: def __init__(self) -> None:
+# Hint: This runs once at startup — the right place to load your model
+```
+
+**TODO 3:** Load the sentiment analysis pipeline
+```python
+# FILL IN: self.pipeline = pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
+# Hint: Import pipeline from transformers at the top of the file
+```
+
+**TODO 4:** Add `@bentoml.api` decorator to the predict method
+```python
+# FILL IN: @bentoml.api
+# Hint: This exposes the method as an HTTP POST endpoint
+```
+
+**TODO 5:** Extract text and run prediction
+```python
+# FILL IN: result = self.pipeline(text)
+# Hint: self.pipeline accepts a string and returns a list of dicts
+```
+
+**TODO 6:** Return the first result from the prediction list
+```python
+# FILL IN: return result[0]
+# Hint: The pipeline always returns a list — grab index 0
+```
 
 
 #### Exercise 2: Input Validation & Production Features
@@ -120,11 +150,6 @@ open http://localhost:3000
 **Goal:** Build a production-ready service with Pydantic validation, error handling, logging, and batch processing
 
 ```bash
-# Open the file
-service_with_validation.py
-
-# Find and fill in 25 TODOs (Part 1: TODOs 1-12, Part 2: TODOs 13-25)
-
 # Run the service
 bentoml serve service_with_validation:SentimentService
 
@@ -153,35 +178,181 @@ open http://localhost:3000
 # Look for: [test-123] Prediction successful with latency metrics
 ```
 
-**Part 1: Pydantic Validation (TODOs 1-12)**
-1. Import Pydantic (BaseModel, Field, field_validator)
-2. Import typing, time, logging, uuid, datetime
-3. Define `SentimentRequest` with text and request_id fields
-4. Add `@field_validator('text')` custom validator (Pydantic v2)
-5. Define `SentimentResponse` with tracking fields
-6. Define `BatchSentimentRequest` model
-7. Define `BatchSentimentResponse` model
-8. Define `ErrorResponse` model
-9. Configure logging with `basicConfig()`
-10. Create logger instance
-11. Implement `generate_request_id()` function
-12. Implement `get_timestamp()` function
+**Part 1: Pydantic Validation — Key TODOs to Complete**
 
-**Part 2: Production Features (TODOs 13-25)**
+**TODO 1:** Import Pydantic
+```python
+# FILL IN: from pydantic import BaseModel, Field, field_validator
+```
 
-13. Add `@bentoml.service` decorator to class
-14. Load pipeline in `__init__`
-15. Log that model is ready
-16. Add `@bentoml.api` decorator to predict
-17. Log incoming request
-18. Add try/except block around prediction
-19. Run prediction
-20. Log successful prediction with metrics
-21. Return `SentimentResponse` with all fields
-22. Log error with stack trace
-23. Return error response
-24. Add `@bentoml.api` for batch_predict
-25. Implement production health check with timestamp
+**TODO 2:** Import standard library modules for production features
+```python
+# FILL IN: from typing import List, Optional
+# FILL IN: import time, logging, uuid
+# FILL IN: from datetime import datetime
+```
+
+**TODO 3:** Define the `SentimentRequest` model
+```python
+# FILL IN: class SentimentRequest(BaseModel):
+#     text: str = Field(..., min_length=1, max_length=5000, description="Text to analyse")
+#     request_id: Optional[str] = Field(None, description="Optional request ID for tracing")
+```
+
+**TODO 4:** Add a custom validator for the `text` field (Pydantic v2 style)
+```python
+# FILL IN: @field_validator('text')
+# @classmethod
+# def text_must_not_be_empty_or_whitespace(cls, v: str) -> str:
+#     if not v or v.strip() == "":
+#         raise ValueError('Text cannot be empty or just whitespace')
+#     return v.strip()
+```
+
+**TODO 5:** Define the `SentimentResponse` model
+```python
+# FILL IN: class SentimentResponse(BaseModel):
+#     text: str
+#     sentiment: str
+#     confidence: float = Field(..., ge=0.0, le=1.0)
+#     request_id: str
+#     timestamp: str
+```
+
+**TODO 6:** Define the `BatchSentimentRequest` model
+```python
+# FILL IN: class BatchSentimentRequest(BaseModel):
+#     texts: List[str] = Field(..., min_length=1, max_length=100)
+#     request_id: Optional[str] = None
+```
+
+**TODO 7:** Define the `BatchSentimentResponse` model
+```python
+# FILL IN: class BatchSentimentResponse(BaseModel):
+#     results: List[SentimentResponse]
+#     metadata: dict
+#     request_id: str
+```
+
+**TODO 8:** Define the `ErrorResponse` model
+```python
+# FILL IN: class ErrorResponse(BaseModel):
+#     error: str
+#     message: str
+#     request_id: str
+#     timestamp: str
+```
+
+**TODO 9:** Configure logging
+```python
+# FILL IN: logging.basicConfig(
+#     level=logging.INFO,
+#     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+#     datefmt='%Y-%m-%d %H:%M:%S'
+# )
+```
+
+**TODO 10:** Create a logger instance
+```python
+# FILL IN: logger = logging.getLogger(__name__)
+```
+
+**TODO 11:** Implement `generate_request_id()`
+```python
+# FILL IN: def generate_request_id(provided_id: Optional[str] = None) -> str:
+#     if provided_id:
+#         return provided_id
+#     return str(uuid.uuid4())[:8]
+```
+
+**TODO 12:** Implement `get_timestamp()`
+```python
+# FILL IN: def get_timestamp() -> str:
+#     return datetime.utcnow().isoformat()
+```
+
+---
+
+**Part 2: Production Features — Key TODOs to Complete**
+
+**TODO 13:** Add `@bentoml.service` decorator to the class
+```python
+# FILL IN: @bentoml.service(resources={"cpu": "2"}, traffic={"timeout": 30})
+```
+
+**TODO 14:** Load the pipeline in `__init__`
+```python
+# FILL IN: self.pipeline = pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
+```
+
+**TODO 15:** Log that the model is ready
+```python
+# FILL IN: logger.info("Model loaded and ready")
+```
+
+**TODO 16:** Add `@bentoml.api` decorator to `predict`
+```python
+# FILL IN: @bentoml.api
+```
+
+**TODO 17:** Log the incoming request
+```python
+# FILL IN: logger.info(f"[{request_id}] Single prediction request")
+```
+
+**TODO 18:** Wrap the prediction logic in a try/except block
+```python
+# FILL IN: try:
+#     ...prediction logic...
+# except Exception as e:
+#     ...error handling...
+```
+
+**TODO 19:** Run the prediction
+```python
+# FILL IN: result = self.pipeline(request.text)
+```
+
+**TODO 20:** Log the successful prediction with latency
+```python
+# FILL IN: logger.info(f"[{request_id}] Prediction successful", extra={"latency_ms": round(latency, 2)})
+```
+
+**TODO 21:** Return a `SentimentResponse` with all fields
+```python
+# FILL IN: return SentimentResponse(
+#     text=request.text,
+#     sentiment=result[0]['label'],
+#     confidence=round(result[0]['score'], 4),
+#     request_id=request_id,
+#     timestamp=get_timestamp()
+# )
+```
+
+**TODO 22:** Log the error with stack trace
+```python
+# FILL IN: logger.error(f"[{request_id}] Prediction failed: {str(e)}", exc_info=True)
+```
+
+**TODO 23:** Return an error `SentimentResponse`
+```python
+# FILL IN: return SentimentResponse(
+#     text=request.text, sentiment="ERROR", confidence=0.0,
+#     request_id=request_id, timestamp=get_timestamp()
+# )
+```
+
+**TODO 24:** Add `@bentoml.api` decorator to `batch_predict`
+```python
+# FILL IN: @bentoml.api
+```
+
+**TODO 25:** Add `@bentoml.api` and implement the health check
+```python
+# FILL IN: @bentoml.api
+# def health(self) -> dict:
+#     return {"status": "healthy", "service": "sentiment_analysis", "timestamp": get_timestamp()}
+```
 
 ---
 

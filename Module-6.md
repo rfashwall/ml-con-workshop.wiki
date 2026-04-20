@@ -83,10 +83,7 @@ Exercise 2: Grafana Dashboard
 **Goal:** Create alerting rules for high error rates, latency, and service downtime.
 
 ```bash
-# Open the file
-open prometheus-alerts.yaml
-
-# Key concepts: PromQL expressions, severity levels, time thresholds
+code prometheus-alerts.yaml
 ```
 
 
@@ -108,45 +105,43 @@ kubectl port-forward svc/prometheus 9090:9090
 **Goal:** Build a Grafana dashboard with panels for request rate, errors, latency, and resource usage.
 
 ```bash
-# Open the file
-open grafana-dashboard.yaml
-
-# Key concepts: Datasource config, PromQL queries, panel configuration
+code grafana-dashboard.yaml
 ```
 
 **Test dashboard:**
 ```bash
-# Deploy Grafana
 kubectl apply -f grafana-dashboard.yaml
-
-# Wait for ready
 kubectl wait --for=condition=ready pod -l app=grafana --timeout=120s
-
-# Access UI
 kubectl port-forward svc/grafana 3000:3000
-open http://localhost:3000
-
-# Login: admin / admin
-# Navigate to: Dashboards → MLOps Workshop → MLOps Overview
 ```
+
+```powershell
+# Windows PowerShell — open browser
+Start-Process "http://localhost:3000"
+```
+
+```bash
+# macOS / Linux
+open http://localhost:3000
+```
+
+Login: **admin / admin** → Dashboards → MLOps Workshop → MLOps Overview
 
 
 ### Generate Traffic for Metrics
 
 ```bash
-# Port-forward gateway
-kubectl port-forward svc/api-gateway-service 8080:80
-
-# Generate traffic
-for i in {1..100}; do
-  curl -X POST http://localhost:8080/predict \
-       -H "Content-Type: application/json" \
-          -d '{"text": "Go is amazing!"}' &
-done
-
-# Watch metrics in Grafana
-# Request rate, latency, and resource usage should update
+# macOS / Linux / WSL — port-forward then generate traffic
+kubectl port-forward svc/api-gateway-service 8080:80 &
+for i in {1..100}; do curl -X POST http://localhost:8080/predict -H "Content-Type: application/json" -d '{"request": {"text": "Go is amazing!"}}'; done
 ```
+
+```powershell
+# Windows PowerShell — run port-forward in a separate terminal first, then:
+1..100 | ForEach-Object { Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -ContentType "application/json" -Body '{"request": {"text": "Go is amazing!"}}' }
+```
+
+Watch metrics update in Grafana: request rate, latency, and resource usage panels.
 
 ---
 
@@ -265,26 +260,25 @@ kube_horizontalpodautoscaler_status_current_replicas
 ```bash
 # Prometheus
 kubectl port-forward svc/prometheus 9090:9090
-open http://localhost:9090
 
 # Grafana
 kubectl port-forward svc/grafana 3000:3000
-open http://localhost:3000  # Login: admin/admin
 
-# View targets
-# Prometheus UI → Status → Targets
-
-# View alerts
-# Prometheus UI → Alerts
-
-# Check Prometheus logs
+# Check logs
 kubectl logs -l app=prometheus
-
-# Check Grafana logs
 kubectl logs -l app=grafana
+```
 
-# Test PromQL query
-# Prometheus UI → Graph → Enter query
+```powershell
+# Windows PowerShell — open browsers
+Start-Process "http://localhost:9090"   # Prometheus → Status → Targets / Alerts
+Start-Process "http://localhost:3000"   # Grafana — Login: admin/admin
+```
+
+```bash
+# macOS / Linux
+open http://localhost:9090
+open http://localhost:3000
 ```
 
 ---
@@ -302,35 +296,28 @@ kubectl logs -l app=grafana
 
 **Step-by-step solution:**
 ```bash
-# 1. Check service discovery is finding pods
+# 1. Check service discovery (visit http://localhost:9090/service-discovery after port-forward)
 kubectl port-forward svc/prometheus 9090:9090
-# Visit: http://localhost:9090/service-discovery
-# Should see pods listed under "kubernetes-pods"
 
 # 2. Verify pod annotations exist
 kubectl get pods -l app=api-gateway -o yaml | grep -A 3 "prometheus.io"
-# Should show:
-#   prometheus.io/scrape: "true"
-#   prometheus.io/port: "8080"
-#   prometheus.io/path: "/metrics"
-
-# 3. If annotations missing, add them to deployment
-kubectl patch deployment api-gateway -p '
-spec:
-  template:
-    metadata:
-      annotations:
-        prometheus.io/scrape: "true"
-        prometheus.io/port: "8080"
-        prometheus.io/path: "/metrics"
-'
-
-# 4. Check relabel configs in prometheus-config.yaml
-# Look for action: keep with source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
 
 # 5. Check Prometheus logs for scrape errors
 kubectl logs -l app=prometheus | grep -i error
 kubectl logs -l app=prometheus | grep "scrape"
+```
+
+```powershell
+# Windows PowerShell
+
+# 2. Verify pod annotations
+kubectl get pods -l app=api-gateway -o yaml | Select-String "prometheus.io" -Context 0,3
+
+# 3. Add missing annotations to deployment (single line)
+kubectl patch deployment api-gateway -p '{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"prometheus.io/scrape\":\"true\",\"prometheus.io/port\":\"8080\",\"prometheus.io/path\":\"/metrics\"}}}}}'
+
+# 5. Check logs for scrape errors
+kubectl logs -l app=prometheus | Select-String -Pattern "error","scrape" -SimpleMatch
 ```
 
 ### Issue 2: Grafana shows "No Data"
@@ -343,38 +330,24 @@ kubectl logs -l app=prometheus | grep "scrape"
 **Root Cause:** No metrics exist yet, or wrong PromQL query
 
 **Step-by-step solution:**
+1. Grafana UI → Configuration → Data Sources → Prometheus → **Save & Test** → should show "Data source is working"
+2. Verify metrics exist: visit `http://localhost:9090/graph` and query `gateway_http_requests_total`
+3. If no metrics, generate traffic (run port-forward in a separate terminal first):
+
 ```bash
-# 1. Test Prometheus datasource connection
-# Grafana UI → Configuration → Data Sources → Prometheus → Save & Test
-# Should show: "Data source is working"
-
-# 2. Verify metrics exist in Prometheus
-kubectl port-forward svc/prometheus 9090:9090
-# Navigate to: http://localhost:9090/graph
-# Query: gateway_http_requests_total
-# Should return results
-
-# 3. If no metrics, generate traffic
-kubectl port-forward svc/api-gateway-service 8080:80 &
-for i in {1..20}; do
-  curl -X POST http://localhost:8080/predict \
-       -H "Content-Type: application/json" \
-       -d '{"text": "Go is amazing!"}' || true
-  sleep 1
-done
-
-# 4. Wait 15-30 seconds for Prometheus to scrape
-
-# 5. Check time range in Grafana
-# Dashboard → Top right → Time picker → Last 15 minutes
-
-# 6. Verify PromQL query syntax
-# Test query directly in Prometheus UI first
-# Example: rate(gateway_http_requests_total[5m])
-
-# 7. Check panel datasource is set to Prometheus
-# Panel → Edit → Query → Data source: Prometheus
+# macOS / Linux / WSL
+for i in {1..20}; do curl -X POST http://localhost:8080/predict -H "Content-Type: application/json" -d '{"request": {"text": "Go is amazing!"}}'; sleep 1; done
 ```
+
+```powershell
+# Windows PowerShell
+1..20 | ForEach-Object { Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -ContentType "application/json" -Body '{"request": {"text": "Go is amazing!"}}'; Start-Sleep 1 }
+```
+
+4. Wait 15-30 seconds for Prometheus to scrape
+5. Grafana → top-right time picker → **Last 15 minutes**
+6. Verify PromQL syntax in Prometheus UI first: `rate(gateway_http_requests_total[5m])`
+7. Panel → Edit → Query → Data source: **Prometheus**
 
 ---
 
@@ -399,7 +372,8 @@ kubectl logs -l app=prometheus --previous  # Previous container
 
 # Access Prometheus UI
 kubectl port-forward svc/prometheus 9090:9090
-open http://localhost:9090
+# macOS / Linux: open http://localhost:9090
+# Windows PowerShell: Start-Process "http://localhost:9090"
 
 # Restart Prometheus
 kubectl rollout restart deployment/prometheus
@@ -413,19 +387,24 @@ kubectl apply -f prometheus-config.yaml
 kubectl rollout restart deployment/prometheus
 
 # Check Prometheus metrics about itself
+# macOS / Linux / WSL:
 curl http://localhost:9090/metrics
+# Windows PowerShell:
+# Invoke-RestMethod http://localhost:9090/metrics
 
-# Verify scrape targets
-# Prometheus UI → Status → Targets
-# Or via API:
+# Verify scrape targets — Prometheus UI → Status → Targets
+# Or via API (macOS / Linux / WSL):
 curl http://localhost:9090/api/v1/targets
+# Windows PowerShell:
+# Invoke-RestMethod http://localhost:9090/api/v1/targets
 ```
 
 #### PromQL Queries
 ```bash
 # Access Prometheus UI for queries
 kubectl port-forward svc/prometheus 9090:9090
-open http://localhost:9090/graph
+# macOS / Linux: open http://localhost:9090/graph
+# Windows PowerShell: Start-Process "http://localhost:9090/graph"
 
 # Common queries for ML services:
 
@@ -475,42 +454,55 @@ kube_pod_status_phase{pod=~"sentiment-api.*"}
 ```
 
 #### Generating Test Traffic
+
+> Run `kubectl port-forward svc/api-gateway-service 8080:80` in a **separate terminal** first, then use the commands below.
+
+**Single request:**
 ```bash
-# Simple single request
-kubectl port-forward svc/api-gateway-service 8080:80 &
-curl -X POST http://localhost:8080/predict \
-     -H "Content-Type: application/json" \
-     -d '{"text": "Go is amazing!"}'
+curl -X POST http://localhost:8080/predict -H "Content-Type: application/json" -d '{"request": {"text": "Go is amazing!"}}'
+```
+```powershell
+# Windows PowerShell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -ContentType "application/json" -Body '{"request": {"text": "Go is amazing!"}}'
+```
 
-# Generate continuous traffic (light)
-for i in {1..100}; do
-  curl -X POST http://localhost:8080/predict \
-       -H "Content-Type: application/json" \
-       -d '{"text": "Go is amazing!", "request_id": "'$i'"}' &
-  sleep 0.1
-done
+**Continuous traffic (light — 100 requests):**
+```bash
+# macOS / Linux / WSL
+for i in {1..100}; do curl -X POST http://localhost:8080/predict -H "Content-Type: application/json" -d "{\"text\": \"Go is amazing!\", \"request_id\": \"$i\"}"; sleep 0.1; done
+```
+```powershell
+# Windows PowerShell
+1..100 | ForEach-Object { Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -ContentType "application/json" -Body "{\"text\": \"Go is amazing!\", \"request_id\": \"$_\"}"; Start-Sleep -Milliseconds 100 }
+```
 
-# Generate sustained load (heavy)
-while true; do
-  for i in {1..10}; do
-    curl -X POST http://localhost:8080/predict \
-         -H "Content-Type: application/json" \
-         -d '{"text": "Go is amazing!", "request_id": "'$i'"}' &
-  done
-  sleep 1
-done
+**Sustained load (heavy — loops forever, Ctrl+C to stop):**
+```bash
+# macOS / Linux / WSL
+while true; do for i in {1..10}; do curl -X POST http://localhost:8080/predict -H "Content-Type: application/json" -d '{"request": {"text": "Go is amazing!"}}'; done; sleep 1; done
+```
+```powershell
+# Windows PowerShell
+while ($true) { 1..10 | ForEach-Object { Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -ContentType "application/json" -Body '{"request": {"text": "Go is amazing!"}}' }; Start-Sleep 1 }
+```
 
-# Generate mixed traffic (success + errors)
-for i in {1..50}; do
-  curl -X POST http://localhost:8080/predict \
-       -H "Content-Type: application/json" \
-       -d '{"text": "Go is amazing!"}' &
-  curl -X POST http://localhost:8080/predict \
-       -d 'invalid json' &
-done
+**Mixed traffic (success + errors):**
+```bash
+# macOS / Linux / WSL
+for i in {1..50}; do curl -X POST http://localhost:8080/predict -H "Content-Type: application/json" -d '{"request": {"text": "Go is amazing!"}}'; curl -X POST http://localhost:8080/predict -d 'invalid json'; done
+```
+```powershell
+# Windows PowerShell
+1..50 | ForEach-Object { Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -ContentType "application/json" -Body '{"request": {"text": "Go is amazing!"}}' -ErrorAction SilentlyContinue; Invoke-RestMethod -Method Post -Uri "http://localhost:8080/predict" -Body 'invalid json' -ErrorAction SilentlyContinue }
+```
 
-# Stop background port-forward
+**Stop the port-forward:**
+```bash
 pkill -f "port-forward.*8080:80"
+```
+```powershell
+# Windows PowerShell — close the terminal running port-forward, or:
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 8080).OwningProcess -ErrorAction SilentlyContinue
 ```
 
 ### Solution Files
