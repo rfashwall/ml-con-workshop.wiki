@@ -97,13 +97,20 @@ pip install -r ../requirements.txt
 # Run the service
 bentoml serve service_basic:SentimentService
 
-# Test it
+# Test it (macOS/Linux/WSL)
+# Note: basic service takes a plain string — BentoML wraps it under the parameter name "text"
 curl -X POST http://localhost:3000/predict \
      -H "Content-Type: application/json" \
      -d '{"text": "This is amazing!"}'
 
-# Visit Swagger UI
+# Test it (Windows PowerShell)
+$body = '{"text": "This is amazing!"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+
+# Visit Swagger UI (macOS)
 open http://localhost:3000
+# Visit Swagger UI (Windows)
+start http://localhost:3000
 ```
 
 **Key TODOs to Complete**
@@ -153,26 +160,43 @@ open http://localhost:3000
 # Run the service
 bentoml serve service_with_validation:SentimentService
 
-# Test valid input with tracking
+# Test valid input with tracking (macOS/Linux/WSL)
 curl -X POST http://localhost:3000/predict \
      -H "Content-Type: application/json" \
-     -d '{"text": "Amazing!", "request_id": "test-123"}'
+     -d '{"request": {"text": "Amazing!", "request_id": "test-123"}}'
 
-# Test invalid input (should fail with clear validation error)
+# Test valid input with tracking (Windows PowerShell)
+$body = '{"request": {"text": "Amazing!", "request_id": "test-123"}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+
+# Test invalid input (macOS/Linux/WSL)
 curl -X POST http://localhost:3000/predict \
      -H "Content-Type: application/json" \
-     -d '{"text": ""}'
+     -d '{"request": {"text": ""}}'
 
-# Test batch prediction
+# Test invalid input (Windows PowerShell)
+$body = '{"request": {"text": ""}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+
+# Test batch prediction (macOS/Linux/WSL)
 curl -X POST http://localhost:3000/batch_predict \
      -H "Content-Type: application/json" \
-     -d '{"texts": ["Great!", "Terrible", "Okay"]}'
+     -d '{"request": {"texts": ["Great!", "Terrible", "Okay"]}}'
 
-# Check health
+# Test batch prediction (Windows PowerShell)
+$body = '{"request": {"texts": ["Great!", "Terrible", "Okay"]}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/batch_predict -ContentType "application/json" -Body $body
+
+# Check health (macOS/Linux/WSL)
 curl http://localhost:3000/health
 
-# Visit Swagger UI to see auto-generated docs
+# Check health (Windows PowerShell)
+Invoke-RestMethod -Uri http://localhost:3000/health
+
+# Visit Swagger UI (macOS)
 open http://localhost:3000
+# Visit Swagger UI (Windows)
+start http://localhost:3000
 
 # Watch logs for request tracking
 # Look for: [test-123] Prediction successful with latency metrics
@@ -362,10 +386,34 @@ open http://localhost:3000
 
 ### Single Prediction
 
+> For `service_basic` BentoML wraps the `str` parameter under its argument name `text`.
+
 ```bash
+# macOS/Linux/WSL — service_basic
 curl -X POST http://localhost:3000/predict \
      -H "Content-Type: application/json" \
      -d '{"text": "This workshop is amazing!"}'
+```
+
+```powershell
+# Windows PowerShell — service_basic
+$body = '{"text": "This workshop is amazing!"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+```
+
+> For `service_with_validation` BentoML wraps the Pydantic model under the argument name `request`.
+
+```bash
+# macOS/Linux/WSL — service_with_validation
+curl -X POST http://localhost:3000/predict \
+     -H "Content-Type: application/json" \
+     -d '{"request": {"text": "This workshop is amazing!", "request_id": "test-123"}}'
+```
+
+```powershell
+# Windows PowerShell — service_with_validation
+$body = '{"request": {"text": "This workshop is amazing!", "request_id": "test-123"}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
 ```
 
 **Response:**
@@ -381,15 +429,16 @@ curl -X POST http://localhost:3000/predict \
 ### Batch Prediction
 
 ```bash
+# macOS/Linux/WSL
 curl -X POST http://localhost:3000/batch_predict \
      -H "Content-Type: application/json" \
-     -d '{
-       "texts": [
-         "I loved it!",
-         "Terrible experience.",
-         "Pretty good overall."
-       ]
-     }'
+     -d '{"request": {"texts": ["I loved it!", "Terrible experience.", "Pretty good overall."], "request_id": "batch-456"}}'
+```
+
+```powershell
+# Windows PowerShell
+$body = '{"request": {"texts": ["I loved it!", "Terrible experience.", "Pretty good overall."], "request_id": "batch-456"}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/batch_predict -ContentType "application/json" -Body $body
 ```
 
 **Response:**
@@ -450,8 +499,10 @@ bentoml containerize sentiment_service:latest -t sentiment-api:v1
 # Or specify a specific version
 bentoml containerize sentiment_service:abc123 -t sentiment-api:v1.0.0
 
-# List Docker images
+# List Docker images (macOS/Linux/WSL)
 docker images | grep sentiment-api
+# List Docker images (Windows PowerShell)
+docker images | Select-String sentiment-api
 ```
 
 ## Local Docker Testing
@@ -462,13 +513,19 @@ Test your containerized service locally before deploying to Kubernetes:
 # Run container
 docker run -p 3000:3000 sentiment-api:v1
 
-# Test the containerized service
+# Test the containerized service (macOS/Linux/WSL)
 curl -X POST http://localhost:3000/predict \
      -H "Content-Type: application/json" \
-     -d '{"text": "Testing containerized service!"}'
+     -d '{"request": {"text": "Testing containerized service!"}}'
 
-# Check health endpoint
+# Test the containerized service (Windows PowerShell)
+$body = '{"request": {"text": "Testing containerized service!"}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+# Check health endpoint (macOS/Linux/WSL)
 curl http://localhost:3000/health
+
+# Check health endpoint (Windows PowerShell)
+Invoke-RestMethod -Uri http://localhost:3000/health
 
 # View container logs
 docker logs <container-id>
@@ -533,19 +590,32 @@ bentoml serve service_with_validation:SentimentService --port 3001
 
 **Option 2: Kill existing process**
 ```bash
-# macOS
+# macOS/Linux
 lsof -i :3000
 kill -9 <PID>
 ```
 
+```powershell
+# Windows PowerShell
+netstat -ano | findstr :3000
+# Note the PID from the last column, then:
+taskkill /PID <PID> /F
+```
+
 **Option 3: Find and stop BentoML service**
 ```bash
-# Kill all BentoML processes
+# macOS/Linux: Kill all BentoML processes
 pkill -f "bentoml serve"
 
 # Or more targeted
 ps aux | grep bentoml
 kill <PID>
+```
+
+```powershell
+# Windows PowerShell
+Get-Process | Where-Object { $_.CommandLine -like "*bentoml*" } | Stop-Process -Force
+# Or use Task Manager to find and end the process
 ```
 
 ---
@@ -564,6 +634,7 @@ ImportError: cannot import name 'field_validator' from 'pydantic'
 # Step 1: Activate virtual environment
 source venv/bin/activate              # macOS / Linux / WSL
 # Windows PowerShell: venv\Scripts\Activate.ps1
+# Windows CMD:        venv\Scripts\activate.bat
 
 # Step 2: Reinstall dependencies
 pip install -r requirements.txt
@@ -611,8 +682,14 @@ bentoml serve service_basic:SentimentService
 
 **Check 2: Verify cache location**
 ```bash
+# macOS/Linux/WSL
 ls ~/.cache/huggingface/hub/
 # Should show model files after first run
+```
+
+```powershell
+# Windows PowerShell
+dir $env:USERPROFILE\.cache\huggingface\hub\
 ```
 
 **Check 3: Manual download (if network issues)**
@@ -627,7 +704,14 @@ print('Model downloaded!')
 
 **Check 4: Clear cache if corrupted**
 ```bash
+# macOS/Linux/WSL
 rm -rf ~/.cache/huggingface/hub/
+# Then restart service to re-download
+```
+
+```powershell
+# Windows PowerShell
+Remove-Item -Recurse -Force "$env:USERPROFILE\.cache\huggingface\hub\"
 # Then restart service to re-download
 ```
 
@@ -677,15 +761,22 @@ bentoml serve --help
 
 ### API Testing Commands
 ```bash
-# Single prediction
+# macOS/Linux/WSL
+
+# Single prediction — service_basic (str param, wrapped as {"text": "..."})
 curl -X POST http://localhost:3000/predict \
      -H "Content-Type: application/json" \
      -d '{"text": "This is amazing!"}'
 
-# Batch prediction
+# Single prediction — service_with_validation (Pydantic model, wrapped as {"request": {...}})
+curl -X POST http://localhost:3000/predict \
+     -H "Content-Type: application/json" \
+     -d '{"request": {"text": "This is amazing!"}}'
+
+# Batch prediction (Pydantic model, wrapped as {"request": {...}})
 curl -X POST http://localhost:3000/batch_predict \
      -H "Content-Type: application/json" \
-     -d '{"texts": ["Great!", "Terrible", "Okay"]}'
+     -d '{"request": {"texts": ["Great!", "Terrible", "Okay"]}}'
 
 # Health check
 curl http://localhost:3000/health
@@ -695,6 +786,31 @@ curl http://localhost:3000/docs.json
 
 # Visit Swagger UI (in browser)
 open http://localhost:3000
+```
+
+```powershell
+# Windows PowerShell
+
+# Single prediction — service_basic (str param, wrapped as {"text": "..."})
+$body = '{"text": "This is amazing!"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+
+# Single prediction — service_with_validation (Pydantic model, wrapped as {"request": {...}})
+$body = '{"request": {"text": "This is amazing!"}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/predict -ContentType "application/json" -Body $body
+
+# Batch prediction (Pydantic model, wrapped as {"request": {...}})
+$body = '{"request": {"texts": ["Great!", "Terrible", "Okay"]}}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/batch_predict -ContentType "application/json" -Body $body
+
+# Health check
+Invoke-RestMethod -Uri http://localhost:3000/health
+
+# Get OpenAPI spec
+Invoke-RestMethod -Uri http://localhost:3000/docs.json
+
+# Visit Swagger UI (in browser)
+start http://localhost:3000
 ```
 
 ### Bento Management

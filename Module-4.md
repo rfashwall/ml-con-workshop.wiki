@@ -63,6 +63,15 @@ brew install go
 go version
 ```
 
+```powershell
+# Windows — using winget
+winget install GoLang.Go
+
+# Or download the installer from https://go.dev/dl/
+# Then verify
+go version
+```
+
 ---
 
 ## Part 2: Hands-On Exercise
@@ -88,22 +97,39 @@ gateway.go
 go mod download
 
 # Build and test locally (ensure ML service is running)
+
+# macOS/Linux/WSL
 export BACKEND_URL=http://localhost:3000
 go run gateway.go
 
-# In another terminal, test it
+# Windows PowerShell
+$env:BACKEND_URL = "http://localhost:3000"
+go run gateway.go
+
+# In another terminal, test it (macOS/Linux/WSL)
 curl http://localhost:8080/health
 curl http://localhost:8080/metrics  # Prometheus metrics
 curl -X POST http://localhost:8080/predict \
      -H "Content-Type: application/json" \
      -d '{"text":"Go is fast!"}'
 
-# Quick smoke-test (health + prediction + metrics)
+# In another terminal, test it (Windows PowerShell)
+Invoke-RestMethod -Uri http://localhost:8080/health
+Invoke-RestMethod -Uri http://localhost:8080/metrics
+$body = '{"text":"Go is fast!"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/predict -ContentType "application/json" -Body $body
+
+# Quick smoke-test (macOS/Linux/WSL)
 curl -fsS http://localhost:8080/health   >/dev/null && echo "health OK"
 curl -fsS http://localhost:8080/metrics  >/dev/null && echo "metrics OK"
 curl -fsS -X POST http://localhost:8080/predict \
      -H "Content-Type: application/json" \
      -d '{"text":"Go is fast!"}' && echo  # should print JSON response
+
+# Quick smoke-test (Windows PowerShell)
+try { Invoke-RestMethod -Uri http://localhost:8080/health | Out-Null; Write-Host "health OK" } catch { Write-Host "health FAILED" }
+try { Invoke-RestMethod -Uri http://localhost:8080/metrics | Out-Null; Write-Host "metrics OK" } catch { Write-Host "metrics FAILED" }
+$body = '{"text":"Go is fast!"}'; Invoke-RestMethod -Method Post -Uri http://localhost:8080/predict -ContentType "application/json" -Body $body
 ```
 
 **Key TODOs (20 total):**
@@ -413,17 +439,22 @@ kubectl get all -l app=api-gateway
 # Port-forward to test
 kubectl port-forward svc/api-gateway-service 8080:80
 
-# Test
+# Test (macOS/Linux/WSL)
 curl http://localhost:8080/health
 curl -X POST http://localhost:8080/predict \
      -H "Content-Type: application/json" \
      -d '{"text":"Kubernetes + Go!"}'
+
+# Test (Windows PowerShell)
+Invoke-RestMethod -Uri http://localhost:8080/health
+$body = '{"text":"Kubernetes + Go!"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/predict -ContentType "application/json" -Body $body
 ```
 
 ### 4. Validate All Work
 
 ```bash
-# From the starter dir, with gateway running on :8080 and ML service on :3000
+# macOS/Linux/WSL
 curl -fsS http://localhost:8080/health   >/dev/null && echo "health OK"
 curl -fsS http://localhost:8080/metrics  | grep -q http_requests_total && echo "metrics OK"
 curl -fsS -X POST http://localhost:8080/predict \
@@ -431,7 +462,17 @@ curl -fsS -X POST http://localhost:8080/predict \
      -d '{"text":"Kubernetes + Go!"}' | grep -q sentiment && echo "predict OK"
 ```
 
-If all three echo OK, you've completed the exercise.
+```powershell
+# Windows PowerShell
+try { Invoke-RestMethod -Uri http://localhost:8080/health | Out-Null; Write-Host "health OK" } catch { Write-Host "health FAILED" }
+$metrics = Invoke-RestMethod -Uri http://localhost:8080/metrics
+if ($metrics -match "http_requests_total") { Write-Host "metrics OK" } else { Write-Host "metrics FAILED" }
+$body = '{"text":"Kubernetes + Go!"}'
+$result = Invoke-RestMethod -Method Post -Uri http://localhost:8080/predict -ContentType "application/json" -Body $body
+if ($result.sentiment) { Write-Host "predict OK" } else { Write-Host "predict FAILED" }
+```
+
+If all three print OK, you've completed the exercise.
 ---
 
 ## Part 3: Architecture & Concepts
@@ -546,8 +587,9 @@ go mod tidy
 go version
 # Should be >= 1.21
 
-# If too old, upgrade Go
-brew upgrade go 
+# If too old, upgrade Go (macOS)
+brew upgrade go
+# Windows: download latest installer from https://go.dev/dl/
 ```
 
 **Step 3: Clear cache if corrupted**
@@ -703,11 +745,22 @@ cd modules/module-4/starter
 go mod download
 
 # Run locally (ensure backend is running)
+
+# macOS/Linux/WSL
 export BACKEND_URL=http://localhost:3000
 go run gateway.go
 
-# In another terminal, test
+# Windows PowerShell
+$env:BACKEND_URL = "http://localhost:3000"
+go run gateway.go
+
+# In another terminal, test (macOS/Linux/WSL)
 curl http://localhost:8080/health
+```
+
+```powershell
+# In another terminal, test (Windows PowerShell)
+Invoke-RestMethod -Uri http://localhost:8080/health
 ```
 
 ### Docker Commands
@@ -718,11 +771,20 @@ docker build -t api-gateway:v1 .
 # Build with specific tag
 docker build -t api-gateway:v1.0.0 .
 
-# Run locally
+# Run locally (macOS/Linux/WSL)
 docker run -p 8080:8080 \
   -e BACKEND_URL=http://host.docker.internal:3000 \
   api-gateway:v1
+```
 
+```powershell
+# Run locally (Windows PowerShell)
+docker run -p 8080:8080 `
+  -e BACKEND_URL=http://host.docker.internal:3000 `
+  api-gateway:v1
+```
+
+```bash
 # Check image size
 docker images api-gateway:v1
 
@@ -777,11 +839,13 @@ kubectl rollout history deployment api-gateway
 
 ### Debugging Commands
 ```bash
+# macOS/Linux/WSL
+
 # Check if gateway is running
 ps aux | grep gateway
 
 # Check port usage
-lsof -i :8080  # macOS
+lsof -i :8080
 
 # Test locally
 curl http://localhost:8080/health
@@ -792,6 +856,30 @@ curl -v http://localhost:8080/health
 
 # Test request ID
 curl -H "X-Request-ID: test-123" http://localhost:8080/health
+```
+
+```powershell
+# Windows PowerShell
+
+# Check if gateway is running
+Get-Process | Where-Object { $_.Name -like "*gateway*" }
+
+# Check port usage
+netstat -ano | findstr :8080
+
+# Test locally
+Invoke-RestMethod -Uri http://localhost:8080/health
+Invoke-RestMethod -Uri http://localhost:8080/metrics
+
+# Test with verbose output
+Invoke-WebRequest -Uri http://localhost:8080/health -Verbose
+
+# Test request ID
+Invoke-RestMethod -Uri http://localhost:8080/health -Headers @{"X-Request-ID"="test-123"}
+```
+
+```bash
+# Cross-platform (Go tools)
 
 # Check Go environment
 go env
@@ -808,6 +896,8 @@ go mod graph | grep prometheus
 
 ### Metrics and Monitoring
 ```bash
+# macOS/Linux/WSL
+
 # View Prometheus metrics
 curl http://localhost:8080/metrics
 
@@ -823,21 +913,35 @@ curl -s http://localhost:8080/metrics | \
 watch -n 1 'curl -s http://localhost:8080/metrics | grep http_requests_total'
 ```
 
+```powershell
+# Windows PowerShell
+
+# View Prometheus metrics
+Invoke-RestMethod -Uri http://localhost:8080/metrics
+
+# Filter specific metrics
+Invoke-RestMethod -Uri http://localhost:8080/metrics | Select-String "http_requests_total"
+
+# Watch metrics change (refresh every second)
+while ($true) {
+    Invoke-RestMethod -Uri http://localhost:8080/metrics | Select-String "http_requests_total"
+    Start-Sleep -Seconds 1
+}
+```
+
 ### Performance Testing
+
 ```bash
-# Install hey
+# macOS/Linux/WSL — install hey and run load tests
 go install github.com/rakyll/hey@latest
 
-# Basic load test
 hey -n 1000 -c 10 http://localhost:8080/health
 
-# POST requests
 hey -n 1000 -c 10 -m POST \
     -H "Content-Type: application/json" \
     -d '{"text":"load test"}' \
     http://localhost:8080/predict
 
-# With custom duration
 hey -z 30s -c 20 http://localhost:8080/health
 
 # Save results
@@ -847,10 +951,58 @@ hey -n 1000 -c 10 http://localhost:8080/health > results.txt
 ab -n 1000 -c 10 http://localhost:8080/health
 ```
 
+```powershell
+# Windows PowerShell — install hey then fix PATH
+go install github.com/rakyll/hey@latest
+
+# Add Go bin to PATH for the current session if hey isn't found
+$env:PATH += ";$env:USERPROFILE\go\bin"
+
+# Verify
+hey --version
+
+# Basic load test
+hey -n 1000 -c 10 http://localhost:8080/health
+
+# POST load test
+hey -n 1000 -c 10 -m POST -H "Content-Type: application/json" -d '{"text":"load test"}' http://localhost:8080/predict
+```
+
+```powershell
+# Windows PowerShell — alternative without hey (built-in load test)
+$url = "http://localhost:8080/health"
+$requests = 100
+$start = Get-Date
+1..$requests | ForEach-Object {
+    Invoke-RestMethod -Uri $url | Out-Null
+}
+$elapsed = (Get-Date) - $start
+Write-Host "$requests requests in $($elapsed.TotalSeconds)s ($([math]::Round($requests / $elapsed.TotalSeconds, 1)) req/s)"
+```
+
 ### Cleanup Commands
 ```bash
+# macOS/Linux/WSL
+
 # Stop running gateway
 pkill gateway
+
+# Remove built binaries
+rm gateway gateway-linux
+```
+
+```powershell
+# Windows PowerShell
+
+# Stop running gateway
+Stop-Process -Name gateway -Force -ErrorAction SilentlyContinue
+
+# Remove built binaries
+Remove-Item -Force gateway.exe, gateway-linux -ErrorAction SilentlyContinue
+```
+
+```bash
+# Cross-platform
 
 # Delete Kubernetes resources
 kubectl delete -f deployment.yaml
@@ -864,9 +1016,6 @@ docker rmi api-gateway:v1
 # Clean Go cache
 go clean -cache
 go clean -modcache
-
-# Remove built binaries
-rm gateway gateway-linux
 ```
 
 ---

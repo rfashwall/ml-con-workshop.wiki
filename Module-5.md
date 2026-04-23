@@ -441,12 +441,13 @@ code components/data_prep.py
 
 You need to implement:
 
-1. **@component decorator** - Configure base image and packages
-2. **Download dataset** - Use `urllib.request.urlretrieve()`
-3. **Load data** - Read with `pd.read_csv()`
-4. **Train/test split** - Use `train_test_split()`
-5. **Save outputs** - Write to `train_data.path` and `test_data.path`
-6. **Movie metadata** - Extract genres from binary columns
+- [ ] **TODO 1** — Set `base_image="python:3.11-slim"` and `packages_to_install=["pandas==2.0.3", "scikit-learn==1.3.2"]` in the `@component` decorator
+- [ ] **TODO 2** — Set `dataset_url` to `"https://files.grouplens.org/datasets/movielens/ml-100k.zip"`
+- [ ] **TODO 3** — Download the zip using `urllib.request.urlretrieve(dataset_url, zip_path)`
+- [ ] **TODO 4** — Load ratings with `pd.read_csv("/tmp/ml-100k/u.data", sep='\t', names=['userId','movieId','rating','timestamp'], engine='python')`
+- [ ] **TODO 5** — Split data: `train_df, test_df = train_test_split(ratings, test_size=test_ratio, random_state=random_state)`
+- [ ] **TODO 6** — Save training data: `train_df.to_csv(train_data.path, index=False)`
+- [ ] **TODO 7** — Save test data: `test_df.to_csv(test_data.path, index=False)`
 
 **Key concepts to use:**
 - `Output[Dataset]` for outputs
@@ -469,16 +470,20 @@ code components/train.py
 ```
 
 **What you'll implement:**
-- Load training data using `Input[Dataset]`
-- Create user-movie matrix with numpy
-- Train `TruncatedSVD` model
-- Calculate training RMSE
-- Log metrics with `metrics.log_metric()`
-- Save model with pickle to `model.path`
+
+- [ ] **TODO 1** — Set `base_image="python:3.11-slim"` and `packages_to_install=["pandas==2.0.3", "numpy==1.24.3", "scikit-learn==1.3.2"]` in the `@component` decorator
+- [ ] **TODO 2** — Load training data: `ratings_df = pd.read_csv(train_data.path)`
+- [ ] **TODO 3** — Create SVD model: `TruncatedSVD(n_components=n_components, random_state=random_state)`
+- [ ] **TODO 4** — Fit and transform: `user_factors = svd_model.fit_transform(user_movie_matrix)`
+- [ ] **TODO 5** — Get movie factors: `movie_factors = svd_model.components_.T`
+- [ ] **TODO 6** — Log RMSE: `metrics.log_metric("rmse", float(rmse))`
+- [ ] **TODO 7** — Log explained variance: `metrics.log_metric("explained_variance", float(explained_variance))`
+- [ ] **TODO 8** — Log additional metrics: `n_components`, `n_users`, `n_movies`, `n_ratings`
+- [ ] **TODO 9** — Save model: `with open(model.path, 'wb') as f: pickle.dump(model_data, f)`
 
 **Key concepts:**
 - `Input[Dataset]` for inputs, `Output[Model]` for model
-- `Input[Metrics]` for logging to Kubeflow
+- `Output[Metrics]` for logging to Kubeflow
 - Matrix factorization with SVD
 
 ### Part B: Evaluation Component
@@ -488,10 +493,13 @@ code components/evaluate.py
 ```
 
 **What you'll implement:**
-- Load test data and model
-- Calculate predictions
-- Compute RMSE and MAE
-- Log evaluation metrics
+
+- [ ] **TODO 1** — Set `base_image="python:3.11-slim"` and `packages_to_install=["pandas==2.0.3", "numpy==1.24.3", "scikit-learn==1.3.2"]`
+- [ ] **TODO 2** — Load model: `with open(model.path, 'rb') as f: model_data = pickle.load(f)`
+- [ ] **TODO 3** — Load test data: `test_df = pd.read_csv(test_data.path)`
+- [ ] **TODO 4** — Log test RMSE: `metrics.log_metric("test_rmse", float(rmse))`
+- [ ] **TODO 5** — Log test MAE: `metrics.log_metric("test_mae", float(mae))`
+- [ ] **TODO 6** — Log coverage metrics: `user_coverage`, `movie_coverage`, `n_test_ratings`, `n_evaluated_ratings`
 
 **Stuck?** Look at `solution/components/train_solution.py` and `evaluate_solution.py`
 
@@ -512,11 +520,14 @@ code recommendation_pipeline.py
 
 You'll create a pipeline that:
 
-1. **Runs data preparation** - Call `prepare_data()`
-2. **Trains model** - Call `train_model()` with outputs from step 1
-3. **Evaluates model** - Call `evaluate_model()` with test data and model
-4. **Connects components** - Pass outputs as inputs
-5. **Sets dependencies** - Use `.after()` to control order
+- [ ] **TODO 1** — Set `name="movie-recommendation-pipeline"` and `description` in the `@pipeline` decorator
+- [ ] **TODO 2** — Call `prepare_data(dataset_size=dataset_size, test_ratio=test_ratio, random_state=random_state)` and store as `data_prep_task`
+- [ ] **TODO 3** — Set display name: `data_prep_task.set_display_name("Prepare MovieLens Data")`
+- [ ] **TODO 4** — Call `train_model(train_data=data_prep_task.outputs["train_data"], n_components=n_components, random_state=random_state)` and store as `train_task`
+- [ ] **TODO 5** — Set display name and dependency: `train_task.set_display_name("Train Recommendation Model")` and `train_task.after(data_prep_task)`
+- [ ] **TODO 6** — Call `evaluate_model(test_data=data_prep_task.outputs["test_data"], model=train_task.outputs["model"])` and store as `eval_task`
+- [ ] **TODO 7** — Set display name and dependency: `eval_task.set_display_name("Evaluate Model")` and `eval_task.after(train_task)`
+- [ ] **TODO 8** — Compile: `compiler.Compiler().compile(pipeline_func=recommendation_pipeline, package_path=output_path)`
 
 **Pipeline structure:**
 ```python
@@ -710,12 +721,12 @@ kubectl port-forward -n default pod/<pod-name-from-above> 8082:8080
 
 ```bash
 # macOS / Linux / WSL
-curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Type: application/json" -d '{"instances": [{"user_id": 1, "n_recommendations": 5}]}'
+curl -X POST http://localhost:8080/v1/models/recommender:predict -H "Content-Type: application/json" -d '{"instances": [{"user_id": 1, "n_recommendations": 5}]}'
 ```
 
 ```powershell
 # Windows PowerShell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5}]}'
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5}]}' | ConvertTo-Json -Depth 10
 ```
 
 **Expected response:**
@@ -753,7 +764,7 @@ curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Typ
 
 ```powershell
 # Windows PowerShell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 42, "n_recommendations": 3}]}'
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 42, "n_recommendations": 3}]}' | ConvertTo-Json -Depth 10
 ```
 
 ---
@@ -849,7 +860,7 @@ curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Typ
 ```
 ```powershell
 # Windows PowerShell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Action"}]}'
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Action"}]}' | ConvertTo-Json -Depth 10
 ```
 
 **Get Comedy movies:**
@@ -858,7 +869,7 @@ curl -X POST http://localhost:8082/v1/models/recommender:predict -H "Content-Typ
 ```
 ```powershell
 # Windows PowerShell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Comedy"}]}'
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/v1/models/recommender:predict" -ContentType "application/json" -Body '{"instances": [{"user_id": 1, "n_recommendations": 5, "genre": "Comedy"}]}' | ConvertTo-Json -Depth 10
 ```
 
 **How it works:**
