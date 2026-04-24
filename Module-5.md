@@ -639,6 +639,9 @@ KServe needs permissions to create InferenceServices:
 ```bash
 cd modules/module-5
 
+# Install Kserve
+ ./scripts/install-kserve.sh
+
 # Apply RBAC fix
 kubectl apply -f kserve/rbac-fix.yaml
 ```
